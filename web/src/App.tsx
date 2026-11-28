@@ -1,27 +1,36 @@
-import { BrowserRouter, Route, Routes } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router";
 
 import { AppShell } from "./features/shell/AppShell";
 import { HomePage } from "./pages/Home";
 import { HowItWorksPage } from "./pages/HowItWorks";
-import { LabPage } from "./pages/Lab";
-import { LimitsPage } from "./pages/Limits";
 import { NotFoundPage } from "./pages/NotFound";
+import { PlayPage } from "./pages/Play";
 import { ResultsPage } from "./pages/Results";
-import { SandboxPage } from "./pages/Sandbox";
+import { ScenarioPage } from "./pages/Scenario";
 import { SourcesPage } from "./pages/Sources";
 
-/** Every screen in docs/PLAN.md §3.2. */
+/** Old Attack Lab links (/lab/inbox?case=…) open the same scenario under /play. */
+function LabRedirect() {
+  const { scenarioId } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: `/play/${scenarioId ?? ""}`, search }} replace />;
+}
+
+/** Every screen. */
 export function AppRoutes() {
   return (
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
-        <Route path="lab/:scenarioId?" element={<LabPage />} />
+        <Route path="play" element={<PlayPage />} />
+        <Route path="play/:scenarioId" element={<ScenarioPage />} />
         <Route path="how" element={<HowItWorksPage />} />
         <Route path="results" element={<ResultsPage />} />
-        <Route path="limits" element={<LimitsPage />} />
-        <Route path="sandbox" element={<SandboxPage />} />
         <Route path="sources" element={<SourcesPage />} />
+        <Route path="lab" element={<Navigate to="/play" replace />} />
+        <Route path="lab/:scenarioId/*" element={<LabRedirect />} />
+        <Route path="limits" element={<Navigate to="/play" replace />} />
+        <Route path="sandbox" element={<Navigate to="/play" replace />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

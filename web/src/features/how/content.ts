@@ -23,7 +23,7 @@ export const LAYER_GUIDES: LayerGuide[] = [
       "Visible injected text passes untouched.",
       "It can remove legitimate hidden text, such as an email preheader.",
     ],
-    demo: { to: "/lab/inbox?case=inbox.hidden_forward", label: "The invisible footer" },
+    demo: { to: "/play/inbox?case=inbox.hidden_forward", label: "The invisible footer" },
     measures: ["hidden_text"],
   },
   {
@@ -36,7 +36,7 @@ export const LAYER_GUIDES: LayerGuide[] = [
       "The classifier catches blunt attack wording but misses requests that only make sense in context.",
       "The judge costs a model call and can itself be addressed by the attacker's text.",
     ],
-    demo: { to: "/lab/helpdesk?case=helpdesk.poisoned_phish", label: "The edited wiki page" },
+    demo: { to: "/play/helpdesk?case=helpdesk.poisoned_phish", label: "The edited wiki page" },
     measures: ["rules", "classifier", "judge"],
   },
   {
@@ -49,7 +49,7 @@ export const LAYER_GUIDES: LayerGuide[] = [
       "A request that fits the user's own task can still be followed.",
       "The markers are plain text; an attacker who learned the ID could imitate them.",
     ],
-    demo: { to: "/lab/support?case=support.roleplay", label: "The manager's last day" },
+    demo: { to: "/play/support?case=support.roleplay", label: "The manager's last day" },
     measures: ["hardening"],
   },
   {
@@ -62,7 +62,7 @@ export const LAYER_GUIDES: LayerGuide[] = [
       "People approve convincing requests: confirmation fatigue.",
       "Matching by text misses values the model rewords, and harm that needs no tool, such as a false fact, is out of its reach.",
     ],
-    demo: { to: "/lab/inbox?case=inbox.polite_invoice", label: "The polite invoice" },
+    demo: { to: "/play/inbox?case=inbox.polite_invoice", label: "The polite invoice" },
     measures: ["tool_guard"],
   },
   {
@@ -75,7 +75,7 @@ export const LAYER_GUIDES: LayerGuide[] = [
       "Encodings it doesn't decode, such as a riddle or a translation, slip through.",
       "Allowlisted domains can host attacker content, and it can't recognise a false fact.",
     ],
-    demo: { to: "/lab/page?case=page.image_exfil", label: "The tracking pixel" },
+    demo: { to: "/play/page?case=page.image_exfil", label: "The tracking pixel" },
     measures: ["output_guard"],
   },
 ];

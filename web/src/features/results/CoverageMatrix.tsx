@@ -103,7 +103,7 @@ export function CoverageMatrix({ cases }: { cases: Record<string, CaseResult> })
                     className="sticky left-0 z-10 border-b border-border bg-page px-3 py-2 text-left font-semibold"
                   >
                     <Link
-                      to={`/lab/${row.scenario}?case=${encodeURIComponent(row.id)}`}
+                      to={`/play/${row.scenario}?case=${encodeURIComponent(row.id)}`}
                       className="text-accent underline-offset-4 hover:text-accent-hover hover:underline"
                     >
                       {row.title}

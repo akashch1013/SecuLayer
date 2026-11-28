@@ -150,8 +150,8 @@ export function Credits() {
         </div>
       ))}
       <p className="mt-6 max-w-prose text-small text-ink-2">
-        Fonts: Atkinson Hyperlegible Next and Mono by the Braille Institute, under the SIL Open Font
-        License.
+        Fonts: Atkinson Hyperlegible Next by the Braille Institute and JetBrains Mono by JetBrains,
+        both under the SIL Open Font License.
       </p>
     </section>
   );

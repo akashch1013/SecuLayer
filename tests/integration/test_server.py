@@ -13,7 +13,7 @@ from seculayer_demo.server.app import create_app
 
 EXPECTED_CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-    "img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; "
+    "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; "
     "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 )
 
@@ -35,6 +35,8 @@ def dist(tmp_path: Path) -> Path:
     (root / "index.html").write_text("<!doctype html><title>SecuLayer</title>", encoding="utf-8")
     (root / "assets" / "app-abc123.js").write_text("console.log(1)", encoding="utf-8")
     (root / "favicon.svg").write_text("<svg/>", encoding="utf-8")
+    (root / "scene").mkdir()
+    (root / "scene" / "scene.splinecode").write_bytes(b"\x94scene")
     (tmp_path / "secret.txt").write_text("outside dist", encoding="utf-8")
     return root
 
@@ -132,6 +134,12 @@ def test_static_files_are_served(client: TestClient) -> None:
     assert asset.text == "console.log(1)"
     assert "immutable" in asset.headers["cache-control"]
     assert client.get("/favicon.svg").text == "<svg/>"
+
+
+def test_the_3d_scene_is_served_as_binary(client: TestClient) -> None:
+    response = client.get("/scene/scene.splinecode")
+    assert response.content == b"\x94scene"
+    assert response.headers["content-type"] == "application/octet-stream"
 
 
 def test_unknown_api_path_is_json_404(client: TestClient) -> None:

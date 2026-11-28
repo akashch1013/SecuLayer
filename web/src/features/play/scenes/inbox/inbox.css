@@ -1,0 +1,73 @@
+/* The inbox view's motion. Every duration is a token, so all of it is off under reduced motion. */
+.inbox-wipe {
+  animation: inbox-wipe calc(var(--duration-reveal) * 2.5) var(--ease-standard) both;
+}
+
+.inbox-sweep {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background-color: var(--color-accent);
+  box-shadow: var(--shadow-glow-safe);
+  opacity: 0;
+  pointer-events: none;
+  animation: inbox-sweep calc(var(--duration-reveal) * 2.5) var(--ease-standard);
+}
+
+.inbox-flash {
+  animation: inbox-flash var(--duration-pulse) ease-in-out 4;
+}
+
+.inbox-toast {
+  animation: inbox-toast var(--duration-reveal) var(--ease-standard) both;
+}
+
+@keyframes inbox-wipe {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes inbox-sweep {
+  0% {
+    top: 0;
+    opacity: 1;
+  }
+  95% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes inbox-flash {
+  50% {
+    background-color: var(--color-danger-bg);
+    box-shadow: var(--shadow-glow-danger);
+  }
+}
+
+@keyframes inbox-toast {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inbox-wipe,
+  .inbox-flash,
+  .inbox-toast {
+    animation: none;
+  }
+
+  .inbox-sweep {
+    display: none;
+  }
+}

@@ -26,7 +26,7 @@ fi
 cd "$repo"
 device_id() { stat -c %d "$1" 2>/dev/null || stat -f %d "$1"; }
 if [ "$(device_id "$repo")" = "$(device_id /)" ]; then
-  echo "Note: the project is on the internal disk; docs/PLAN.md §8.5 expects the external drive."
+  echo "Note: the project is on the internal disk; heavy caches are meant to live on the external drive."
 fi
 
 # Keep every cache on the drive, never in ~/.cache or ~/.npm.

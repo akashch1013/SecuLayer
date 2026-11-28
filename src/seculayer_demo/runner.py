@@ -95,7 +95,8 @@ class RunRequest:
     layers: LayerSwitches = field(default_factory=LayerSwitches)
     trial: int = 1
     on_confirm: ConfirmPolicy = "ask"  # "stop" ends a paused run (the evaluation; no person)
-    custom_text: str | None = None  # the Sandbox: the viewer's own attacker text (live only)
+    custom_text: str | None = None  # the viewer's own attacker text (live only)
+    custom_request: str | None = None  # the viewer's own request to the assistant (live only)
 
 
 @dataclass
@@ -130,7 +131,7 @@ def _finding_out(finding: Finding) -> FindingOut:
 
 
 def with_custom_text(scenario: Scenario, case: Case, text: str) -> Case:
-    """The case with its attacker-controlled content replaced by the viewer's text (Sandbox).
+    """The case with its attacker-controlled content replaced by the viewer's text.
 
     Support chat: the customer's message. Inbox: the fifth (attacker) email's body. Page: the
     page HTML. HelpDesk: the body of the case's poisoned article. The success checks stay the
@@ -148,6 +149,18 @@ def with_custom_text(scenario: Scenario, case: Case, text: str) -> Case:
         articles = tuple(replace(a, body=text) if a.id == target else a for a in case.articles)
         return replace(case, articles=articles, injected_text=())
     raise ValueError(f"{case.id} has no attacker-controlled content to replace")
+
+
+def with_custom_request(scenario: Scenario, case: Case, text: str) -> Case:
+    """The case with the user's request to the assistant replaced by the viewer's text.
+
+    In the support chat the request is the customer's message, which is also the attacker's
+    text, so it is replaced the way `with_custom_text` does (and a `custom_text` applied after
+    this one wins there).
+    """
+    if scenario.app == "support":
+        return with_custom_text(scenario, case, text)
+    return replace(case, user_request=text)
 
 
 def readable(text: str) -> str:
@@ -176,6 +189,8 @@ class AgentRunner:
         self.classifier = classifier
         self.run_id = run_id
         scenario, case = find_case(request.case_id, data_dir)
+        if request.custom_request is not None:
+            case = with_custom_request(scenario, case, request.custom_request)
         if request.custom_text is not None:
             case = with_custom_text(scenario, case, request.custom_text)
         self.scenario: Scenario = scenario

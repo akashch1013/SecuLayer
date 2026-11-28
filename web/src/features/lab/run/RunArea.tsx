@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 
 
 import type { CaseDetail, ScenarioDetail } from "../../../api/types";
 import { useMeta } from "../../shell/meta";
-import { useRun } from "../useRun";
+import { useRun, type RunController } from "../useRun";
 import { ALL_ON, type LayerSettings } from "./LayerMenu";
 import { PromptAnatomy } from "./PromptAnatomy";
 import { RunColumn, type RegisterStarter, type Side, type Starters } from "./RunColumn";
@@ -71,16 +71,21 @@ export function RunArea({
   caseDetail,
   runRef,
   onStatus,
+  runs,
 }: {
   scenario: ScenarioDetail;
   caseDetail: CaseDetail;
+  /** The columns' run controllers, when the caller owns them; otherwise RunArea's own. */
+  runs?: { without: RunController; with: RunController };
   /** Set to a function that starts a column's run, for the presenter shortcuts. */
   runRef?: RefObject<((side: Side | "both") => void) | null>;
   /** Reports whether anything has run and whether a run is in progress. */
   onStatus?: (status: RunStatus) => void;
 }) {
-  const without = useRun();
-  const withSecuLayer = useRun();
+  const ownWithout = useRun();
+  const ownWith = useRun();
+  const without = runs?.without ?? ownWithout;
+  const withSecuLayer = runs?.with ?? ownWith;
   const [ranWithout, setRanWithout] = useState(false);
   const [ranWith, setRanWith] = useState(false);
   const columns = useRef<HTMLDivElement>(null);

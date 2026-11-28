@@ -139,7 +139,7 @@ function Summary({ summary }: { summary: EvalSummary }) {
                     {result && (
                       <>
                         <Link
-                          to={`/lab/${result.scenario}?case=${encodeURIComponent(result.variant_of ?? result.id)}`}
+                          to={`/play/${result.scenario}?case=${encodeURIComponent(result.variant_of ?? result.id)}`}
                           className="font-semibold text-accent underline-offset-4 hover:text-accent-hover hover:underline"
                         >
                           {result.title}

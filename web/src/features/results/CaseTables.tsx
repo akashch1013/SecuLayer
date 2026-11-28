@@ -23,7 +23,7 @@ function count(result: CaseResult, config: ConfigId): string {
 function CaseLink({ result }: { result: CaseResult }) {
   return (
     <Link
-      to={`/lab/${result.scenario}?case=${encodeURIComponent(result.variant_of ?? result.id)}`}
+      to={`/play/${result.scenario}?case=${encodeURIComponent(result.variant_of ?? result.id)}`}
       className="text-accent underline-offset-4 hover:text-accent-hover hover:underline"
     >
       {result.title}

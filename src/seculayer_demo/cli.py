@@ -27,7 +27,7 @@ def mcp_command(
     policy: Annotated[
         Path | None,
         typer.Option(
-            help="Trusted local TOML policy; see docs/MCP.md.",
+            help="Trusted local TOML policy; see examples/mcp-policy.toml.",
             exists=True,
             file_okay=True,
             dir_okay=False,
@@ -378,7 +378,7 @@ def evaluate_command(
     cases: Annotated[str | None, typer.Option(help="Case IDs or patterns (default all).")] = None,
     out_dir: Annotated[str, typer.Option(help="Where latest.json and runs/ go.")] = "data/eval",
     results_md: Annotated[
-        str | None, typer.Option(help="docs/RESULTS.md path (default for full runs).")
+        str | None, typer.Option(help="RESULTS.md path (full runs default to artifacts/).")
     ] = None,
     yes: Annotated[bool, typer.Option("--yes", help="Don't ask before live calls.")] = False,
 ) -> None:
@@ -439,7 +439,7 @@ def evaluate_command(
     runs = report.write_runs(records, out / "runs", report.run_stamp())
     report.write_summary(summary, out / "latest.json")
     full_run = cases is None and set(names) >= {"A", "B", "C", "D"}
-    target_md = results_md or ("docs/RESULTS.md" if full_run else None)
+    target_md = results_md or ("artifacts/RESULTS.md" if full_run else None)
     if target_md:
         md = Path(target_md)
         md = md if md.is_absolute() else REPO_ROOT / md

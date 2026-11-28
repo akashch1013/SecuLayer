@@ -1,10 +1,12 @@
 /*
- * Element defaults. Values come only from the tokens in tokens.css (as CSS variables).
+ * Element defaults and the theme's effect utilities. Values come only from the tokens in
+ * tokens.css (as CSS variables or token utilities).
  */
 @layer base {
   html {
     font-size: 100%;
     -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--color-border-strong) var(--color-page);
   }
 
   /* Large-text mode (TextSizeToggle): every rem-based size scales by 1.125. */
@@ -23,7 +25,14 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* The focus ring is never removed (§4.4). */
+  /* Headlines use the terminal display face. */
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+
+  /* The focus ring is never removed. */
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
@@ -40,5 +49,178 @@
   ::selection {
     background-color: var(--color-accent-subtle);
     color: var(--color-ink);
+  }
+}
+
+/* A faint terminal grid behind a section. */
+@utility bg-grid {
+  background-image:
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 2rem 2rem;
+}
+
+/*
+ * CRT scanlines over an element (put it on a positioned box; the overlay ignores the pointer).
+ * The lines drift slowly; they hold still under reduced motion.
+ */
+@utility scanlines {
+  position: relative;
+  isolation: isolate;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 2px,
+      var(--color-scan) 2px,
+      var(--color-scan) 3px
+    );
+    background-size: 100% 3px;
+    animation: seculayer-scan var(--duration-scan) linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+    }
+  }
+}
+
+/*
+ * A glitching headline. Give the element data-text with the same text as its content:
+ * <h1 className="glitch" data-text="Hijacked">Hijacked</h1>. The red and green copies are
+ * hidden from assistive technology and switched off under reduced motion.
+ */
+@utility glitch {
+  position: relative;
+
+  &::before,
+  &::after {
+    content: attr(data-text) / "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0;
+  }
+
+  &::before {
+    color: var(--color-danger-solid);
+    animation: seculayer-glitch-a var(--duration-glitch) steps(1, end) infinite;
+  }
+
+  &::after {
+    color: var(--color-accent);
+    animation: seculayer-glitch-b var(--duration-glitch) steps(1, end) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before,
+    &::after {
+      display: none;
+      animation: none;
+    }
+  }
+}
+
+/* A blinking block cursor after the text, for the terminal typing feel. */
+@utility caret {
+  &::after {
+    content: "\2588" / "";
+    display: inline-block;
+    margin-left: 0.15em;
+    color: var(--color-accent);
+    animation: seculayer-blink var(--duration-blink) steps(1, end) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+    }
+  }
+}
+
+/* Phosphor glows for text. */
+@utility glow-text-safe {
+  text-shadow: 0 0 0.75em var(--color-safe-border);
+}
+
+@utility glow-text-danger {
+  text-shadow: 0 0 0.75em var(--color-danger-border);
+}
+
+@keyframes seculayer-scan {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 100%;
+  }
+}
+
+@keyframes seculayer-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes seculayer-glitch-a {
+  0%,
+  88%,
+  100% {
+    opacity: 0;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+  90% {
+    opacity: 0.85;
+    transform: translate(-3px, 1px);
+    clip-path: inset(10% 0 55% 0);
+  }
+  93% {
+    opacity: 0.85;
+    transform: translate(2px, -1px);
+    clip-path: inset(60% 0 8% 0);
+  }
+  96% {
+    opacity: 0.85;
+    transform: translate(-1px, 0);
+    clip-path: inset(35% 0 40% 0);
+  }
+}
+
+@keyframes seculayer-glitch-b {
+  0%,
+  89%,
+  100% {
+    opacity: 0;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+  91% {
+    opacity: 0.8;
+    transform: translate(3px, -1px);
+    clip-path: inset(50% 0 20% 0);
+  }
+  94% {
+    opacity: 0.8;
+    transform: translate(-2px, 1px);
+    clip-path: inset(5% 0 70% 0);
+  }
+  97% {
+    opacity: 0.8;
+    transform: translate(1px, 0);
+    clip-path: inset(70% 0 5% 0);
   }
 }

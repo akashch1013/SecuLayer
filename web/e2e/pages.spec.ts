@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 
 import { expectCleanAxe, guardNetwork, SCREENSHOTS } from "./helpers";
 
-/** The explainer pages (docs/PLAN.md §9 M8): each loads, scans clean and fits the laptop. */
+/** The explainer pages: each loads, scans clean and fits the laptop. */
 const PAGES: [string, string, string][] = [
-  ["/", "Watch an AI assistant get hijacked, then watch SecuLayer stop it.", "home"],
+  ["/", "Prompt injection, shown and stopped", "home"],
+  ["/play", "Pick your target", "play"],
   ["/how", "How SecuLayer works", "how"],
-  ["/limits", "What SecuLayer can't stop", "limits"],
   ["/sources", "Sources", "sources"],
 ];
 
@@ -35,11 +35,10 @@ for (const [path, heading, name] of PAGES) {
   });
 }
 
-test("limits links to the patterns on how it works", async ({ page }) => {
+test("a link to a section of how it works scrolls to that section", async ({ page }) => {
   await guardNetwork(page);
-  await page.goto("/limits");
-  await page.locator('a[href="/how#patterns"]').first().click();
-  await expect(page).toHaveURL(/\/how#patterns$/);
+  await page.goto("/how#patterns");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How SecuLayer works");
   await expect(page.locator("#patterns")).toBeInViewport();
 });
 

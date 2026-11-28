@@ -1,6 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Meta } from "../src/api/client";
@@ -33,10 +33,15 @@ function serveMeta(meta: Meta = META) {
   return fetchMock;
 }
 
+function Where() {
+  return <output data-testid="location">{useLocation().pathname + useLocation().search}</output>;
+}
+
 function renderAt(path = "/") {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AppRoutes />
+      <Where />
     </MemoryRouter>,
   );
 }
@@ -46,19 +51,19 @@ describe("AppShell", () => {
     serveMeta();
   });
 
-  it("renders the top bar, the home page and the footer", async () => {
+  it("renders the slim top bar, the home hero and the footer", async () => {
     renderAt("/");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    for (const label of ["Demo", "How it works", "Results", "Limits", "Try your own"]) {
-      expect(within(nav).getByRole("link", { name: label })).toBeInTheDocument();
-    }
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((l) => l.textContent),
+    ).toEqual(["How it works", "Results"]);
     expect(screen.getByRole("link", { name: "SecuLayer" })).toHaveAttribute("href", "/");
     expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: "Watch an AI assistant get hijacked, then watch SecuLayer stop it.",
-      }),
+      screen.getByRole("heading", { level: 1, name: "Prompt injection, shown and stopped" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Hijack an agent" })).toHaveAttribute("href", "/play");
     expect(
       screen.getByText(
         "Everything here is a sandbox with fake data. Nothing leaves this computer.",
@@ -134,12 +139,12 @@ describe("AppShell", () => {
   });
 
   it.each([
-    ["/lab", "Attack Lab"],
-    ["/lab/inbox", "Attack Lab"],
+    ["/play", "Pick your target"],
+    ["/play/inbox", "Inbox assistant"],
+    ["/play/helpdesk", "HelpDesk"],
+    ["/play/nope", "Scenario not found"],
     ["/how", "How SecuLayer works"],
     ["/results", "Results"],
-    ["/limits", "What SecuLayer can't stop"],
-    ["/sandbox", "Try your own"],
     ["/sources", "Sources"],
     ["/no-such-page", "Page not found"],
   ])("routes %s to its page", async (path, heading) => {
@@ -147,10 +152,52 @@ describe("AppShell", () => {
     expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeVisible();
   });
 
-  it("marks the current section in the nav", () => {
-    renderAt("/lab/inbox");
-    const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Demo" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "Results" })).not.toHaveAttribute("aria-current");
+  it.each([
+    ["/lab", "/play"],
+    ["/lab/inbox", "/play/inbox"],
+    ["/lab/support?case=support.override", "/play/support?case=support.override"],
+    ["/lab/page/extra", "/play/page"],
+    ["/limits", "/play"],
+    ["/sandbox", "/play"],
+  ])("redirects the old %s to %s", async (from, to) => {
+    renderAt(from);
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(to));
+    expect(screen.getByTestId("location").textContent).toBe(to);
+  });
+
+  it("shows the top bar only on the home page", async () => {
+    renderAt("/how");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "How SecuLayer works" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /SecuLayer home/ })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+  });
+
+  it("gives a scenario the full screen: no top bar or footer, and an exit back to the picker", async () => {
+    const user = userEvent.setup();
+    renderAt("/play/inbox");
+    expect(await screen.findByRole("heading", { level: 1, name: "Inbox assistant" })).toBeVisible();
+    expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /SecuLayer home/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
+    const exit = screen.getByRole("link", { name: "Exit scenario" });
+    expect(exit).toHaveAttribute("href", "/play");
+    await user.click(exit);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Pick your target" }),
+    ).toBeVisible();
+  });
+
+  it("leaves a scenario with Escape", async () => {
+    const user = userEvent.setup();
+    renderAt("/play/inbox");
+    await screen.findByRole("heading", { level: 1, name: "Inbox assistant" });
+    await user.keyboard("{Escape}");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Pick your target" }),
+    ).toBeVisible();
+    expect(screen.getByTestId("location")).toHaveTextContent("/play");
   });
 });

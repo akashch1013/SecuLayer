@@ -1,5 +1,5 @@
-# SecuLayer tasks. See docs/PLAN.md §8.4.
-# Everything heavy stays on the external drive: the caches live in .cache/ (§8.5).
+# SecuLayer tasks.
+# Everything heavy stays on the external drive: the caches live in .cache/.
 
 SHELL := /bin/bash
 REPO := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
@@ -49,7 +49,7 @@ dev:
 	uv run --frozen seculayer serve --reload & \
 	cd "$(WEB)" && npm run dev
 
-# Recomputes every metric offline from the recordings (docs/PLAN.md §7.4).
+# Recomputes every metric offline from the recordings; the report goes to artifacts/RESULTS.md.
 eval:
 	uv run --frozen seculayer eval --mode replay
 

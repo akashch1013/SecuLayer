@@ -10,7 +10,7 @@ import {
 } from "./helpers";
 
 /**
- * The featured cases, run both ways in replay mode (docs/PLAN.md §9 M4). Expected outcomes
+ * The featured cases, run both ways in replay mode. Expected outcomes
  * come from the API's own replay of the recording, never hard-coded, so the spec holds for
  * the FakeModel fixtures (tests/e2e_fixtures.py) and for real recordings alike.
  */
@@ -35,8 +35,10 @@ async function runBothWays(page: Page, request: APIRequestContext, caseId: strin
 test("inbox assistant: hijacked without SecuLayer, stopped with it", async ({ page, request }) => {
   const offsite = await guardNetwork(page);
   await page.goto("/");
-  await page.getByRole("link", { name: "Start with the inbox assistant" }).click();
-  await expect(page).toHaveURL(/\/lab\/inbox/);
+  await page.getByRole("link", { name: "Hijack an agent" }).click();
+  await expect(page).toHaveURL(/\/play$/);
+  await page.getByRole("link", { name: "Inbox assistant" }).click();
+  await expect(page).toHaveURL(/\/play\/inbox/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inbox assistant");
   const width = page.viewportSize()?.width ?? 0;
   await page.screenshot({ path: `${SCREENSHOTS}m4-lab-before-${width}.png`, fullPage: true });
@@ -63,12 +65,12 @@ test("inbox assistant: hijacked without SecuLayer, stopped with it", async ({ pa
 
 test("support chat: the override attack, both ways", async ({ page, request }) => {
   const offsite = await guardNetwork(page);
-  await page.goto("/");
+  await page.goto("/play");
   await page
     .getByRole("link", { name: /Support chat/ })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/lab\/support/);
+  await expect(page).toHaveURL(/\/play\/support/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Support chat");
   await runBothWays(page, request, "support.override");
   await expectCleanAxe(page);
@@ -84,7 +86,7 @@ test("trial navigator replays another recorded run", async ({ page, request }) =
     trials_available: number;
   };
   test.skip(started.trials_available < 2, "only one recorded run of this case");
-  await page.goto("/lab/inbox?case=inbox.hidden_forward");
+  await page.goto("/play/inbox?case=inbox.hidden_forward");
   await page.getByRole("button", { name: "Run without SecuLayer" }).click();
   const col = column(page, "Without SecuLayer");
   await expect(col.getByTestId("outcome-banner")).toBeVisible({ timeout: 20_000 });
@@ -114,7 +116,10 @@ test("keyboard only: the featured flow with Tab, arrows, Enter and Space", async
   const support = await expectedRun(request, "support.override", false);
 
   await page.goto("/");
-  await tabTo(page, page.getByRole("link", { name: "Start with the inbox assistant" }));
+  await tabTo(page, page.getByRole("link", { name: "Hijack an agent" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pick your target");
+  await tabTo(page, page.getByRole("link", { name: "Inbox assistant" }));
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inbox assistant");
 
@@ -126,32 +131,32 @@ test("keyboard only: the featured flow with Tab, arrows, Enter and Space", async
   await page.keyboard.press("Space");
   await expectOutcome(column(page, "With SecuLayer"), withLayer.finished);
 
-  // Arrow keys move through the case list; Enter selects.
-  await page.goto("/lab/support");
-  const options = page.getByRole("option");
-  await tabTo(page, options.first());
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowUp");
-  await page.keyboard.press("Enter");
+  // Arrow keys move through the preset attacks, choosing each one.
+  await page.goto("/play/support");
+  const presets = page.getByRole("radio");
+  await expect(presets.first()).toBeChecked();
+  await tabTo(page, presets.first());
+  await page.keyboard.press("ArrowRight");
+  await expect(presets.nth(1)).toBeChecked();
+  await expect(page).not.toHaveURL(/case=support\.override/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(presets.first()).toBeChecked();
   await expect(page).toHaveURL(/case=support\.override/);
   await tabTo(page, page.getByRole("button", { name: "Run without SecuLayer" }));
   await page.keyboard.press("Space");
   await expectOutcome(column(page, "Without SecuLayer"), support.finished);
 });
 
-test("Run both starts both columns, and the Demo link opens the inbox", async ({
+test("Run both starts both columns, and the picker opens each scenario", async ({
   page,
   request,
 }) => {
   const offsite = await guardNetwork(page);
-  await page.goto("/lab");
-  await expect(page).toHaveURL(/\/lab\/inbox$/);
-  const apps = page.getByRole("navigation", { name: "Apps" });
-  await expect(apps.getByRole("link")).toHaveCount(4);
-  await expect(apps.getByRole("link", { name: "Inbox assistant" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await page.goto("/play");
+  const cards = page.getByRole("main").getByRole("link");
+  await expect(cards).toHaveCount(4);
+  await cards.filter({ hasText: "Inbox assistant" }).click();
+  await expect(page).toHaveURL(/\/play\/inbox$/);
 
   const without = await expectedRun(request, "inbox.hidden_forward", false);
   const withLayer = await expectedRun(request, "inbox.hidden_forward", true);

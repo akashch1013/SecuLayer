@@ -346,11 +346,8 @@ def data_model():
 
 
 def wireframe():
-    """The Attack Lab wireframe from docs/PLAN.md §3.3, drawn in a monospace face."""
-    plan = (Path(__file__).resolve().parents[2] / "docs" / "PLAN.md").read_text(encoding="utf-8")
-    start = plan.index("**Attack Lab before any run (1440×900).**")
-    block = plan[plan.index("```", start) + 3:]
-    block = block[block.index("\n") + 1:block.index("```")]
+    """The Attack Lab wireframe (from the original plan, §3.3), drawn in a monospace face."""
+    block = (Path(__file__).resolve().parent / "data" / "wireframe_lab.txt").read_text(encoding="utf-8")
     lines = block.rstrip("\n").split("\n")
     width = max(len(l) for l in lines)
     fig = plt.figure(figsize=(width * 0.072, len(lines) * 0.155))

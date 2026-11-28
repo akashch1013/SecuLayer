@@ -111,6 +111,8 @@ export interface RunBody {
   layers?: Partial<Record<string, boolean>>;
   model?: string;
   trial?: number;
-  /** Sandbox: the viewer's own attacker text. Live mode only. */
+  /** The viewer's own attacker text. Live mode only. */
   custom_text?: string;
+  /** The viewer's own request to the assistant. Live mode only. */
+  custom_request?: string;
 }

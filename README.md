@@ -1,8 +1,10 @@
 # SecuLayer
 
-SecuLayer checks for prompt injection in content an AI assistant reads, actions it proposes,
-and replies it writes. It also includes a local educational web app: four sandboxed AI apps
-show the same attack with and without layered defenses, using fake data.
+SecuLayer is a layered defense against prompt injection for agentic AI: AI agents and support
+chatbots that read outside content and can act on it. It checks the content an assistant reads,
+the actions it proposes and the replies it writes. It also includes an interactive, terminal-
+styled web demo: hijack four sandboxed toy AI apps yourself, with fake data, then run them
+again with SecuLayer.
 
 ## Use it with an MCP assistant
 
@@ -29,8 +31,10 @@ cp examples/mcp-policy.toml mcp-policy.local.toml
 uv run --frozen seculayer mcp-config --policy mcp-policy.local.toml
 ```
 
-[The MCP guide](docs/MCP.md) covers tools, configuration, sample requests, coverage and
-troubleshooting. Reviews are advisory: the host must invoke them and enforce the decisions.
+The server offers four tools: `seculayer_status`, `inspect_content` (outside text before the
+assistant reads it), `review_action` (a proposed tool call) and `review_reply` (a draft reply).
+Send the human's original request separately from any outside content. Reviews are advisory:
+the host must invoke them and enforce the decisions.
 
 ## Run the web demo
 
@@ -43,9 +47,15 @@ make setup          # one-time dependency/browser installation; needs the networ
 ```
 
 Replay is the default. It uses recorded real model responses and local defenses, needs no API
-key, and works offline after setup. Select an app, run without protection, then with protection.
-Open “What the model received” to see the attack and the defense's changes. “Try your own”
-checks new content locally in replay mode; model responses for custom content need live mode.
+key, and works offline after setup.
+
+The flow: the landing page explains the problem; **Hijack an agent** opens the scenario picker
+(support chat, inbox assistant, page summarizer, HelpDesk); each scenario is a full-screen view
+(**Exit scenario** or Escape goes back). Pick a preset attack, switch on **Show what the agent
+sees** to reveal hidden text, and run it without and with SecuLayer. You can edit the user's
+request and the attacker's content in place: unedited presets replay recorded runs; edited text
+gets SecuLayer's local checks in replay mode, and runs the model only in live mode. Press `?` in
+a scenario for presenter shortcuts.
 
 For live mode, create `.env` containing `OPENAI_API_KEY=your-key`, then run `./run.sh --live`.
 Live runs send prompts to OpenAI and consume API tokens. Keep the key private. The backend
@@ -64,8 +74,9 @@ main comparison. Attacks met the predefined success check in 57/108 unprotected 
 5/108 protected runs; another 2/108 protected runs paused for human approval. Full protection
 flagged 6/60 normal tasks. These are small sandbox samples, not production security guarantees.
 
-`make eval` reproduces the results offline. Read [the measured results](docs/RESULTS.md) for
-confidence intervals, model comparisons and caveats: keyword checks can count a warning
+`make eval` reproduces the results offline and writes a report to `artifacts/RESULTS.md`, with
+confidence intervals, model comparisons and caveats; the Results page shows the same numbers.
+Keyword checks can count a warning
 quoting a false claim, or a promise of a later statement, as attack success. Filters cannot
 verify facts, cover every encoding, or prevent confirmation fatigue. MCP coverage also depends
 on what the host sends for inspection and on the local policy.
@@ -93,9 +104,6 @@ If the browser download is unavailable and Chrome is installed, prefix browser-t
 with `E2E_CHROME_CHANNEL=chrome` to use it.
 Set `UV_CACHE_DIR`, `npm_config_cache` and `PLAYWRIGHT_BROWSERS_PATH` inside this project when
 running tools directly; Make and `run.sh` set them automatically. All browser requests stay local.
-
-Implementation scope is in [the plan](docs/PLAN.md); actual validation and remaining work are
-in [the progress log](PROGRESS.md).
 
 ## Credits
 

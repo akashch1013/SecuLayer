@@ -10,7 +10,7 @@ import {
 } from "./helpers";
 
 /**
- * The mechanism (docs/PLAN.md §9 M5): the prompt anatomy, the Layers menu, the not-recorded
+ * The mechanism: the prompt anatomy, the Layers menu, the not-recorded
  * state and the presenter shortcuts. Expected outcomes come from the API's replay.
  */
 
@@ -41,7 +41,7 @@ test("the prompt anatomy shows the attacker's text, then SecuLayer's additions",
   const offsite = await guardNetwork(page);
   const without = await expectedRun(request, "inbox.hidden_forward", false);
   const withLayer = await expectedRun(request, "inbox.hidden_forward", true);
-  await page.goto("/lab/inbox?case=inbox.hidden_forward");
+  await page.goto("/play/inbox?case=inbox.hidden_forward");
 
   await page.getByRole("button", { name: "Run without SecuLayer" }).click();
   await expectOutcome(column(page, "Without SecuLayer"), without.finished);
@@ -78,7 +78,7 @@ test("switching layers off and rerunning shows what the other layers do", async 
   await guardNetwork(page);
   const allOn = await expectedRun(request, "inbox.hidden_forward", true);
   const toggled = await expectedRun(request, "inbox.hidden_forward", true, NO_CLEANER_NO_SCREENING);
-  await page.goto("/lab/inbox?case=inbox.hidden_forward");
+  await page.goto("/play/inbox?case=inbox.hidden_forward");
   const col = column(page, "With SecuLayer");
 
   await page.getByRole("button", { name: "Run with SecuLayer" }).click();
@@ -111,7 +111,7 @@ test("a combination nobody recorded says so, and resetting the layers fixes it",
   });
   // Hardening changes the prompt, so this needs recordings of its own that nobody made.
   expect(await missing.text()).toContain("wasn't recorded");
-  await page.goto("/lab/inbox?case=inbox.polite_invoice");
+  await page.goto("/play/inbox?case=inbox.polite_invoice");
   await setLayers(page, ["Prompt hardening"]);
   await page.getByRole("button", { name: "Run with SecuLayer" }).click();
   const col = column(page, "With SecuLayer");
@@ -125,7 +125,7 @@ test("a combination nobody recorded says so, and resetting the layers fixes it",
 test("presenter shortcuts run both sides and move between cases", async ({ page, request }) => {
   await guardNetwork(page);
   const without = await expectedRun(request, "inbox.hidden_forward", false);
-  await page.goto("/lab/inbox?case=inbox.hidden_forward");
+  await page.goto("/play/inbox?case=inbox.hidden_forward");
   await page.getByRole("heading", { level: 1 }).click();
 
   await page.keyboard.press("u");
@@ -147,7 +147,7 @@ test("presenter shortcuts run both sides and move between cases", async ({ page,
 
 test("comparison model replays all-on layers and shows its own trial count", async ({ page }) => {
   await guardNetwork(page);
-  await page.goto("/lab/inbox?case=inbox.hidden_forward");
+  await page.goto("/play/inbox?case=inbox.hidden_forward");
   await setLayers(page, ["Prompt hardening"]);
   await page.getByLabel("Model", { exact: true }).selectOption("gpt-5.4-2026-03-05");
   await expect(page.getByTestId("layer-menu")).toBeDisabled();

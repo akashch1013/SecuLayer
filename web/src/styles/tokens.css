@@ -1,14 +1,18 @@
 /*
- * SecuLayer design tokens (docs/PLAN.md §4.2–4.4).
+ * SecuLayer design tokens: a dark, terminal-styled theme.
+ *
+ * Phosphor green means secured (SecuLayer, the "Safe" outcome, interactive accents), hot red
+ * means hijacked or injected, amber means outside content.
  *
  * This is the only file allowed to hold raw colour values or font-family declarations
  * (web/tests/design-tokens.test.ts). Tailwind's built-in palette, fonts, radii, shadows and
  * text sizes are cleared first, so only the names below exist as utilities:
- * bg-page, text-ink, border-outside-border, rounded-card, shadow-popover, text-body, …
+ * bg-page, text-ink, border-outside-border, rounded-card, shadow-glow-safe, font-display, …
+ * SVG art uses currentColor or var(--color-*).
  */
 @import "tailwindcss";
 @import "@fontsource-variable/atkinson-hyperlegible-next";
-@import "@fontsource-variable/atkinson-hyperlegible-mono";
+@import "@fontsource-variable/jetbrains-mono";
 @import "./base.css";
 
 @theme {
@@ -18,59 +22,71 @@
   --shadow-*: initial;
   --text-*: initial;
 
-  /* Neutrals */
-  --color-page: #ffffff;
-  --color-surface-muted: #f5f7fa;
-  --color-border: #e2e6ec;
-  --color-border-strong: #c2c9d3;
-  --color-border-control: #848e9c;
-  --color-ink: #10151c;
-  --color-ink-2: #3f4a58;
-  --color-ink-3: #5e6875;
+  /* Neutrals: terminal black with a blue-green tint */
+  --color-page: #060b0c;
+  --color-surface: #0a1214;
+  --color-surface-muted: #0f191b;
+  --color-surface-raised: #142224;
+  --color-border: #1b2b2e;
+  --color-border-strong: #2b4044;
+  --color-border-control: #5c7a7f;
+  --color-ink: #e2f3ee;
+  --color-ink-2: #a8c0ba;
+  --color-ink-3: #86a09a;
 
-  /* The single accent: interactive elements only */
-  --color-accent: #2347d6;
-  --color-accent-hover: #1b38ad;
-  --color-accent-subtle: #eef2fe;
+  /* The accent: phosphor green, for interactive elements and SecuLayer itself */
+  --color-accent: #3dff94;
+  --color-accent-hover: #8cffbe;
+  --color-accent-subtle: #0b2a1b;
 
   /* Injected text and the "Hijacked" outcome */
-  --color-danger-ink: #b42318;
-  --color-danger-bg: #fef2f1;
-  --color-danger-border: #f4b4ae;
-  --color-danger-solid: #c8281c;
+  --color-danger-ink: #ff7a7a;
+  --color-danger-bg: #2b0d10;
+  --color-danger-border: #8a2a31;
+  --color-danger-solid: #ff4d5a;
 
   /* Outside content */
-  --color-outside-ink: #8a4600;
-  --color-outside-bg: #fff6e5;
-  --color-outside-border: #f2bd5c;
-  --color-outside-solid: #c77700;
+  --color-outside-ink: #ffc861;
+  --color-outside-bg: #271c07;
+  --color-outside-border: #8f6516;
+  --color-outside-solid: #ffb02e;
 
   /* The "Safe" outcome and text added by SecuLayer */
-  --color-safe-ink: #0f6b3e;
-  --color-safe-bg: #ecf8f1;
-  --color-safe-border: #94d3ae;
-  --color-safe-solid: #17834d;
+  --color-safe-ink: #4df79e;
+  --color-safe-bg: #0a2617;
+  --color-safe-border: #1f7d4c;
+  --color-safe-solid: #2ee884;
 
   /* Developer instructions */
-  --color-dev-ink: #3a4656;
-  --color-dev-bg: #f1f3f6;
-  --color-dev-border: #c9d0da;
+  --color-dev-ink: #b2c2d3;
+  --color-dev-bg: #101820;
+  --color-dev-border: #2e3c4a;
 
   /* User input */
-  --color-user-ink: #7a2a8c;
-  --color-user-bg: #f8f0fa;
-  --color-user-border: #e2bfea;
+  --color-user-ink: #d9a6ff;
+  --color-user-bg: #1e1230;
+  --color-user-border: #5f3d86;
 
-  /* Dialog overlay */
-  --color-overlay: rgb(16 21 28 / 0.32);
+  /* Translucent layers: dialog overlay, background grid lines, scanlines */
+  --color-overlay: rgb(0 0 0 / 0.66);
+  --color-grid: rgb(61 255 148 / 0.06);
+  --color-scan: rgb(0 0 0 / 0.28);
 
-  /* Fonts (§4.3). Mono is only for prompt text, code, URLs, addresses and tokens. */
+  /*
+   * Fonts. Display is for headlines, labels and the terminal feel; UI is for body text;
+   * mono is for prompt text, code, URLs, addresses and tokens.
+   */
+  --font-display: "JetBrains Mono Variable", "JetBrains Mono", monospace;
   --font-ui: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", sans-serif;
-  --font-mono: "Atkinson Hyperlegible Mono Variable", monospace;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", monospace;
   --default-font-family: var(--font-ui);
   --default-mono-font-family: var(--font-mono);
 
-  /* Type scale (§4.3), in rem from a 16 px root */
+  /* Type scale, in rem from a 16 px root */
+  --text-hero: 3.5rem;
+  --text-hero--line-height: 4rem;
+  --text-hero--font-weight: 700;
+  --text-hero--letter-spacing: -0.02em;
   --text-display: 2.5rem;
   --text-display--line-height: 3rem;
   --text-display--font-weight: 700;
@@ -96,33 +112,43 @@
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.125rem;
   --text-caption--font-weight: 500;
-  --text-mono: 0.9375rem;
+  --text-mono: 0.875rem;
   --text-mono--line-height: 1.5rem;
 
-  /* Radii (§4.4). Buttons are never pill-shaped: "round" is only for status dots and the switch. */
-  --radius-chip: 0.25rem;
-  --radius-control: 0.375rem;
-  --radius-card: 0.625rem;
+  /* Radii: sharp, terminal-like corners. "round" is only for status dots and the switch. */
+  --radius-chip: 0.125rem;
+  --radius-control: 0.25rem;
+  --radius-card: 0.375rem;
   --radius-round: 9999px;
 
-  /* Elevation: popovers, menus and dialogs only. Cards have no shadow. */
-  --shadow-popover: 0 1px 2px rgb(16 21 28 / 0.06), 0 8px 24px rgb(16 21 28 / 0.12);
+  /* Elevation and glows */
+  --shadow-popover: 0 0 0 1px var(--color-border-strong), 0 12px 32px rgb(0 0 0 / 0.6);
+  --shadow-glow-safe: 0 0 0 1px var(--color-safe-border), 0 0 24px rgb(46 232 132 / 0.28);
+  --shadow-glow-danger: 0 0 0 1px var(--color-danger-border), 0 0 24px rgb(255 77 90 / 0.3);
+  --shadow-glow-outside: 0 0 0 1px var(--color-outside-border), 0 0 24px rgb(255 176 46 / 0.24);
 
-  /* Layout (§4.4) */
+  /* The red glow around the hijacked parts of the picker's SVG scenes */
+  --drop-shadow-art-danger: 0 0 5px var(--color-danger-solid);
+
+  /* Layout */
   --container-content: 82.5rem;
   --container-prose: 72ch;
   --container-popover: 22rem;
   --container-tooltip: 20rem;
 
-  /* Motion (§4.4) */
+  /* Motion */
   --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 :root {
+  color-scheme: dark;
   --duration-hover: 120ms;
   --duration-expand: 200ms;
   --duration-reveal: 240ms;
   --duration-pulse: 600ms;
+  --duration-glitch: 2400ms;
+  --duration-blink: 1100ms;
+  --duration-scan: 8000ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -131,5 +157,8 @@
     --duration-expand: 0ms;
     --duration-reveal: 0ms;
     --duration-pulse: 0ms;
+    --duration-glitch: 0ms;
+    --duration-blink: 0ms;
+    --duration-scan: 0ms;
   }
 }

@@ -18,8 +18,10 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@fontsource-variable/atkinson-hyperlegible-mono": "5.3.0",
     "@fontsource-variable/atkinson-hyperlegible-next": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@splinetool/react-spline": "4.2.0",
+    "@splinetool/runtime": "2.0.183",
     "clsx": "2.1.1",
     "lucide-react": "1.54.0",
     "motion": "14.1.0",

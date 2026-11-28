@@ -137,7 +137,7 @@ describe("How it works", () => {
     expect(within(hardening).getByText("8 of 36 runs")).toBeVisible();
     expect(screen.getByRole("link", { name: /The polite invoice/ })).toHaveAttribute(
       "href",
-      "/lab/inbox?case=inbox.polite_invoice",
+      "/play/inbox?case=inbox.polite_invoice",
     );
   });
 

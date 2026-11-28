@@ -156,6 +156,11 @@ describe("presenter shortcuts", () => {
   it("knows a text field from the page", () => {
     const input = document.createElement("input");
     expect(isTyping(input)).toBe(true);
+    expect(isTyping(document.createElement("textarea"))).toBe(true);
     expect(isTyping(document.body)).toBe(false);
+    // A preset radio keeps the shortcuts working.
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    expect(isTyping(radio)).toBe(false);
   });
 });

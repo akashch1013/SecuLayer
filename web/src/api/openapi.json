@@ -984,6 +984,19 @@
             "title": "Case Id",
             "type": "string"
           },
+          "custom_request": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Request"
+          },
           "custom_text": {
             "anyOf": [
               {

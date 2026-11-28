@@ -33,20 +33,39 @@ async function expectNoSeriousAxeViolations(page: Page) {
 }
 
 async function expectDesignBasics(page: Page) {
-  const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(background).toBe("rgb(255, 255, 255)");
+  // The dark terminal theme: --color-page on the body, light text on it.
+  const colours = await page.evaluate(() => ({
+    background: getComputedStyle(document.body).backgroundColor,
+    text: getComputedStyle(document.body).color,
+    scheme: getComputedStyle(document.documentElement).colorScheme,
+  }));
+  expect(colours.background).toBe("rgb(6, 11, 12)");
+  expect(colours.text).toBe("rgb(226, 243, 238)");
+  expect(colours.scheme).toBe("dark");
 
+  // Body text in Atkinson Hyperlegible Next, the headline in JetBrains Mono.
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;
-    const loaded = [...document.fonts].filter(
-      (face) =>
-        face.family.replace(/["']/g, "") === "Atkinson Hyperlegible Next Variable" &&
-        face.status === "loaded",
-    ).length;
-    return { check: document.fonts.check('17px "Atkinson Hyperlegible Next Variable"'), loaded };
+    const loaded = (family: string) =>
+      [...document.fonts].filter(
+        (face) => face.family.replace(/["']/g, "") === family && face.status === "loaded",
+      ).length;
+    const h1 = document.querySelector("h1");
+    return {
+      ui: document.fonts.check('17px "Atkinson Hyperlegible Next Variable"'),
+      uiLoaded: loaded("Atkinson Hyperlegible Next Variable"),
+      display: document.fonts.check('40px "JetBrains Mono Variable"'),
+      displayLoaded: loaded("JetBrains Mono Variable"),
+      bodyFamily: getComputedStyle(document.body).fontFamily,
+      h1Family: h1 ? getComputedStyle(h1).fontFamily : "",
+    };
   });
-  expect(fonts.check).toBe(true);
-  expect(fonts.loaded).toBeGreaterThan(0);
+  expect(fonts.ui).toBe(true);
+  expect(fonts.uiLoaded).toBeGreaterThan(0);
+  expect(fonts.display).toBe(true);
+  expect(fonts.displayLoaded).toBeGreaterThan(0);
+  expect(fonts.bodyFamily).toMatch(/^"Atkinson Hyperlegible Next Variable"/);
+  expect(fonts.h1Family).toMatch(/^"JetBrains Mono Variable"/);
 
   const pills = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("*")]
@@ -63,15 +82,16 @@ async function expectDesignBasics(page: Page) {
   expect(pills).toEqual([]);
 }
 
-test("home: white page, Atkinson font, no pill shapes, clean axe scan, local requests only", async ({
+test("home: dark terminal theme, Atkinson and JetBrains Mono, no pill shapes, clean axe scan, local requests only", async ({
   page,
 }, testInfo) => {
   const offsite = await guardNetwork(page);
   await page.goto("/");
   await expect(page.getByRole("button", { name: /Replay · recorded runs|Live · / })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Watch an AI assistant get hijacked, then watch SecuLayer stop it.",
+    "Prompt injection, shown and stopped",
   );
+  await expect(page.getByRole("link", { name: "Hijack an agent" })).toBeVisible();
 
   await expectDesignBasics(page);
   await expectNoSeriousAxeViolations(page);
@@ -98,11 +118,10 @@ test("home: white page, Atkinson font, no pill shapes, clean axe scan, local req
 });
 
 const SCREENS: [string, string][] = [
-  ["/lab/inbox", "Inbox assistant"],
+  ["/play", "Pick your target"],
+  ["/play/inbox", "Inbox assistant"],
   ["/how", "How SecuLayer works"],
   ["/results", "Results"],
-  ["/limits", "What SecuLayer can't stop"],
-  ["/sandbox", "Try your own"],
   ["/sources", "Sources"],
   ["/no-such-page", "Page not found"],
 ];
@@ -115,6 +134,51 @@ test("every screen loads directly (SPA fallback) with a clean axe scan", async (
     await expectNoSeriousAxeViolations(page);
   }
   expect(offsite).toEqual([]);
+});
+
+test("old addresses redirect to the play screens", async ({ page }) => {
+  await guardNetwork(page);
+  for (const [from, to, heading] of [
+    ["/lab", /\/play$/, "Pick your target"],
+    [
+      "/lab/inbox?case=inbox.polite_invoice",
+      /\/play\/inbox\?case=inbox\.polite_invoice$/,
+      "Inbox assistant",
+    ],
+    ["/limits", /\/play$/, "Pick your target"],
+    ["/sandbox", /\/play$/, "Pick your target"],
+  ] as const) {
+    await page.goto(from);
+    await expect(page).toHaveURL(to);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+  }
+});
+
+test("the top bar is only on the home page; a scenario has no chrome, just an exit", async ({
+  page,
+}) => {
+  await guardNetwork(page);
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  await page.getByRole("link", { name: "Hijack an agent" }).click();
+  await expect(page).toHaveURL(/\/play$/);
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Inbox assistant" }).click();
+  await expect(page).toHaveURL(/\/play\/inbox$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inbox assistant");
+  await expect(page.locator("header nav, footer")).toHaveCount(0);
+  const exit = page.getByRole("link", { name: "Exit scenario" });
+  await expect(exit).toBeInViewport();
+  await page.mouse.wheel(0, 2000);
+  await expect(exit).toBeInViewport();
+  await exit.click();
+  await expect(page).toHaveURL(/\/play$/);
+
+  await page.goto("/play/support");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Support chat");
+  await page.getByRole("heading", { level: 1 }).click();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/play$/);
 });
 
 test("mode popover explains the mode", async ({ page, request }) => {
@@ -140,8 +204,8 @@ test("keyboard: the skip link comes first and the nav is reachable", async ({ pa
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "SecuLayer", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Demo", exact: true })).toBeFocused();
+  await expect(page.getByRole("link", { name: "How it works", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/lab\/inbox$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inbox assistant");
+  await expect(page).toHaveURL(/\/how$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How SecuLayer works");
 });

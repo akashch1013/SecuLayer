@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
@@ -13,11 +13,25 @@ export const SHORTCUTS: { keys: string; does: string }[] = [
   { keys: "?", does: "Show these shortcuts" },
 ];
 
-/** True when a key press belongs to a text field or another control, not to the page. */
+/** Inputs that take keys of their own; a radio, checkbox or button input doesn't. */
+const KEYLESS_INPUTS = new Set([
+  "radio",
+  "checkbox",
+  "button",
+  "submit",
+  "reset",
+  "image",
+  "range",
+  "color",
+  "file",
+]);
+
+/** True when a key press belongs to a text field or a select, not to the page. */
 export function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
-  return ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+  if (target instanceof HTMLInputElement) return !KEYLESS_INPUTS.has(target.type);
+  return ["TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
 export interface ShortcutActions {
@@ -28,17 +42,24 @@ export interface ShortcutActions {
 }
 
 /**
- * Presenter shortcuts for the Attack Lab (§9 M5). They're ignored while typing in a field,
+ * Presenter shortcuts for a scenario view. They're ignored while typing in a field,
  * with a modifier key held, or while a dialog is open.
  */
 export function usePresenterShortcuts(actions: ShortcutActions) {
   const [helpOpen, setHelpOpen] = useState(false);
+  // The listener reads the latest actions, so a key pressed right after another one's
+  // update (a new case, say) never acts on the previous state.
+  const latest = useRef(actions);
+  useLayoutEffect(() => {
+    latest.current = actions;
+  });
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       if (isTyping(event.target)) return;
       if (document.querySelector("[role=dialog], [role=alertdialog]")) return;
+      const actions = latest.current;
       const handlers: Record<string, () => void> = {
         "[": actions.previous,
         "]": actions.next,
@@ -55,7 +76,7 @@ export function usePresenterShortcuts(actions: ShortcutActions) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [actions]);
+  }, []);
 
   return { helpOpen, closeHelp: () => setHelpOpen(false) };
 }
@@ -65,7 +86,7 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
     <Dialog
       open={open}
       title="Presenter shortcuts"
-      description="They work anywhere in the Attack Lab, except while typing in a field."
+      description="They work anywhere in a scenario, except while typing in a field."
       onDismiss={onClose}
     >
       <dl className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4 gap-y-2 text-body">

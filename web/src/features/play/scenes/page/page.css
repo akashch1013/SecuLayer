@@ -1,0 +1,23 @@
+/* The page summarizer's x-ray sweep: one pass of light as the page turns into its source. */
+.page-xray {
+  animation: page-xray calc(var(--duration-pulse) * 2) linear both;
+}
+
+@keyframes page-xray {
+  from {
+    transform: translateY(-100%);
+  }
+  90% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-xray {
+    display: none;
+  }
+}

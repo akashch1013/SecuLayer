@@ -1,12 +1,13 @@
 import { RotateCw, Unplug } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { Outlet, useLocation, useNavigationType } from "react-router";
+import { matchPath, Outlet, useLocation, useNavigationType } from "react-router";
 
 import { Button } from "../../components/Button";
 import { Code } from "../../components/Code";
 import { ErrorState } from "../../components/EmptyState";
 import { Container } from "../../components/Page";
 import { TooltipProvider } from "../../components/Tooltip";
+import { BackHeader } from "./BackHeader";
 import { Footer } from "./Footer";
 import { MetaProvider, useMeta } from "./meta";
 import { TopBar } from "./TopBar";
@@ -46,7 +47,7 @@ function Main() {
     else window.scrollTo(0, 0);
     // Move keyboard and screen-reader users into the new page after navigation.
     // Keep initial-load and same-page controls' focus intact, and treat a redirect (a replace,
-    // such as /lab → /lab/inbox) as part of the navigation that caused it.
+    // such as /lab → /play) as part of the navigation that caused it.
     if (previousPath.current !== pathname && navigationType !== "REPLACE") {
       document.getElementById("main")?.focus({ preventScroll: true });
     }
@@ -60,8 +61,19 @@ function Main() {
   );
 }
 
-/** The frame on every screen: top bar, page, footer. */
+/** Which chrome a screen gets: the home top bar, the back-to-home header, or none. */
+export function chromeFor(pathname: string): "home" | "page" | "scenario" {
+  if (pathname === "/") return "home";
+  if (matchPath("/play/:scenarioId", pathname)) return "scenario";
+  return "page";
+}
+
+/**
+ * The frame on every screen. Home has the top bar and footer; the other pages a tiny
+ * back-to-home header and the footer; a scenario view is full screen with neither.
+ */
 export function AppShell() {
+  const chrome = chromeFor(useLocation().pathname);
   return (
     <MetaProvider>
       <TooltipProvider delayDuration={300}>
@@ -72,9 +84,9 @@ export function AppShell() {
           >
             Skip to main content
           </a>
-          <TopBar />
+          {chrome === "home" ? <TopBar /> : chrome === "page" ? <BackHeader /> : null}
           <Main />
-          <Footer />
+          {chrome !== "scenario" && <Footer />}
         </div>
       </TooltipProvider>
     </MetaProvider>

@@ -1,9 +1,9 @@
 // @vitest-environment node
 /**
- * docs/PLAN.md §9 M8: src/content/sources.ts contains exactly the URLs in §12.
+ * src/content/sources.ts contains exactly the URLs of the project's source list
+ * (tests/fixtures/source-urls.txt, carried over from the original plan's §12).
  *
- * §12 gives MITRE ATLAS technique pages as the pattern `https://atlas.mitre.org/techniques/<ID>`.
- * The extraction stops at "<", so the pattern becomes its base URL, which sources.ts lists.
+ * The list gives MITRE ATLAS technique pages by their base URL, which sources.ts lists.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -17,23 +17,20 @@ import {
   sourceById,
 } from "../src/content/sources";
 
-const PLAN = fileURLToPath(new URL("../../docs/PLAN.md", import.meta.url));
+const LIST = fileURLToPath(new URL("./fixtures/source-urls.txt", import.meta.url));
 
-function planUrls(): string[] {
-  const text = readFileSync(PLAN, "utf-8");
-  const start = text.indexOf("## 12. Sources");
-  const end = text.indexOf("## 13.");
-  expect(start).toBeGreaterThan(0);
-  expect(end).toBeGreaterThan(start);
-  const section = text.slice(start, end);
-  return [...section.matchAll(/https?:\/\/[^\s`)<>|]+/g)].map((m) => m[0].replace(/[.,;:]+$/, ""));
+function listedUrls(): string[] {
+  return readFileSync(LIST, "utf-8")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#"));
 }
 
 describe("sources.ts", () => {
-  it("contains exactly the URLs in PLAN §12", () => {
-    const fromPlan = planUrls();
-    expect(fromPlan.length).toBeGreaterThan(50);
-    expect(new Set(allSourceUrls())).toEqual(new Set(fromPlan));
+  it("contains exactly the URLs in the source list", () => {
+    const listed = listedUrls();
+    expect(listed.length).toBeGreaterThan(50);
+    expect(new Set(allSourceUrls())).toEqual(new Set(listed));
   });
 
   it("lists each URL once", () => {

@@ -1,8 +1,8 @@
 // @vitest-environment node
 /**
- * Enforces docs/PLAN.md §4.6: every colour and font comes from src/styles/tokens.css.
- * Anywhere else in src, raw colour values, font-family declarations and Tailwind's default
- * palette, radius and shadow classes are errors.
+ * Every colour and font comes from src/styles/tokens.css, which defines the dark terminal
+ * theme. Anywhere else in src, raw colour values, font-family declarations and Tailwind's
+ * default palette, radius and shadow classes are errors.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -58,38 +58,68 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** The colour tokens from §4.2, exactly. */
+/** The theme's opaque colour tokens, exactly. */
 const COLOUR_TOKENS: Record<string, string> = {
-  page: "#FFFFFF",
-  "surface-muted": "#F5F7FA",
-  border: "#E2E6EC",
-  "border-strong": "#C2C9D3",
-  "border-control": "#848E9C",
-  ink: "#10151C",
-  "ink-2": "#3F4A58",
-  "ink-3": "#5E6875",
-  accent: "#2347D6",
-  "accent-hover": "#1B38AD",
-  "accent-subtle": "#EEF2FE",
-  "danger-ink": "#B42318",
-  "danger-bg": "#FEF2F1",
-  "danger-border": "#F4B4AE",
-  "danger-solid": "#C8281C",
-  "outside-ink": "#8A4600",
-  "outside-bg": "#FFF6E5",
-  "outside-border": "#F2BD5C",
-  "outside-solid": "#C77700",
-  "safe-ink": "#0F6B3E",
-  "safe-bg": "#ECF8F1",
-  "safe-border": "#94D3AE",
-  "safe-solid": "#17834D",
-  "dev-ink": "#3A4656",
-  "dev-bg": "#F1F3F6",
-  "dev-border": "#C9D0DA",
-  "user-ink": "#7A2A8C",
-  "user-bg": "#F8F0FA",
-  "user-border": "#E2BFEA",
+  page: "#060B0C",
+  surface: "#0A1214",
+  "surface-muted": "#0F191B",
+  "surface-raised": "#142224",
+  border: "#1B2B2E",
+  "border-strong": "#2B4044",
+  "border-control": "#5C7A7F",
+  ink: "#E2F3EE",
+  "ink-2": "#A8C0BA",
+  "ink-3": "#86A09A",
+  accent: "#3DFF94",
+  "accent-hover": "#8CFFBE",
+  "accent-subtle": "#0B2A1B",
+  "danger-ink": "#FF7A7A",
+  "danger-bg": "#2B0D10",
+  "danger-border": "#8A2A31",
+  "danger-solid": "#FF4D5A",
+  "outside-ink": "#FFC861",
+  "outside-bg": "#271C07",
+  "outside-border": "#8F6516",
+  "outside-solid": "#FFB02E",
+  "safe-ink": "#4DF79E",
+  "safe-bg": "#0A2617",
+  "safe-border": "#1F7D4C",
+  "safe-solid": "#2EE884",
+  "dev-ink": "#B2C2D3",
+  "dev-bg": "#101820",
+  "dev-border": "#2E3C4A",
+  "user-ink": "#D9A6FF",
+  "user-bg": "#1E1230",
+  "user-border": "#5F3D86",
 };
+
+/** Translucent tokens: defined, and only as rgb() with an alpha. */
+const TRANSLUCENT_TOKENS = ["overlay", "grid", "scan"];
+
+/** Non-colour tokens other parts of the UI build on. */
+const OTHER_TOKENS = [
+  "--shadow-popover",
+  "--shadow-glow-safe",
+  "--shadow-glow-danger",
+  "--shadow-glow-outside",
+  "--text-hero",
+  "--duration-glitch",
+  "--duration-blink",
+  "--duration-scan",
+];
+
+const DURATIONS = ["hover", "expand", "reveal", "pulse", "glitch", "blink", "scan"];
+
+function sRgbLuminance(hex: string): number {
+  const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const [r, g, b] = channels.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [sRgbLuminance(a), sRgbLuminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
 
 describe("design tokens", () => {
   it("the detector catches each forbidden pattern", () => {
@@ -137,7 +167,7 @@ describe("design tokens", () => {
     }
   });
 
-  it("tokens.css defines every colour token from the plan with its exact value", () => {
+  it("tokens.css defines exactly the theme's colour tokens, with their exact values", () => {
     const css = readFileSync(TOKENS, "utf8");
     const defined = new Map(
       [...css.matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map((m) => [
@@ -148,13 +178,74 @@ describe("design tokens", () => {
     for (const [name, hex] of Object.entries(COLOUR_TOKENS)) {
       expect(defined.get(name), `--color-${name}`).toBe(hex);
     }
+    const every = [...css.matchAll(/--color-([a-z0-9-]+):/g)].map((m) => m[1]);
+    expect(new Set(every)).toEqual(new Set([...Object.keys(COLOUR_TOKENS), ...TRANSLUCENT_TOKENS]));
   });
 
-  it("tokens.css loads the two Atkinson Hyperlegible fonts", () => {
+  it("tokens.css defines the translucent, shadow, type and motion tokens", () => {
+    const css = readFileSync(TOKENS, "utf8");
+    for (const name of TRANSLUCENT_TOKENS) {
+      expect(css, `--color-${name}`).toMatch(
+        new RegExp(`--color-${name}:\\s*rgb\\(\\d+ \\d+ \\d+ / 0?\\.\\d+\\);`),
+      );
+    }
+    for (const token of OTHER_TOKENS) {
+      expect(css, token).toMatch(new RegExp(`${token}:`));
+    }
+  });
+
+  it("every duration is zero under prefers-reduced-motion", () => {
+    const css = readFileSync(TOKENS, "utf8");
+    const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reduced.length).toBeLessThan(css.length);
+    for (const name of DURATIONS) {
+      expect(css, `--duration-${name}`).toMatch(new RegExp(`--duration-${name}:\\s*[1-9]\\d*ms;`));
+      expect(reduced, `--duration-${name}`).toMatch(new RegExp(`--duration-${name}:\\s*0ms;`));
+    }
+  });
+
+  it("the theme is dark and its text pairs meet WCAG AA", () => {
+    const c = COLOUR_TOKENS;
+    expect(sRgbLuminance(c.page!)).toBeLessThan(0.01);
+    const pairs: [string, string][] = [
+      ["ink", "page"],
+      ["ink-2", "page"],
+      ["ink-3", "page"],
+      ["ink-3", "surface"],
+      ["ink-3", "surface-muted"],
+      ["ink-3", "surface-raised"],
+      ["accent", "page"],
+      ["page", "accent"],
+      ["page", "accent-hover"],
+      ["accent", "accent-subtle"],
+      ["danger-ink", "danger-bg"],
+      ["danger-ink", "page"],
+      ["outside-ink", "outside-bg"],
+      ["safe-ink", "safe-bg"],
+      ["user-ink", "user-bg"],
+      ["dev-ink", "dev-bg"],
+      ["ink-3", "danger-bg"],
+      ["ink-3", "outside-bg"],
+      ["ink-3", "accent-subtle"],
+      ["page", "danger-solid"],
+      ["page", "safe-solid"],
+      ["page", "outside-solid"],
+    ];
+    for (const [fg, bg] of pairs) {
+      expect(contrast(c[fg]!, c[bg]!), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    // Control borders are non-text UI: 3:1.
+    expect(contrast(c["border-control"]!, c.page!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(c["border-control"]!, c.surface!)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("tokens.css loads JetBrains Mono for display and code, and Atkinson Hyperlegible for text", () => {
     const css = readFileSync(TOKENS, "utf8");
     expect(css).toContain('@import "@fontsource-variable/atkinson-hyperlegible-next"');
-    expect(css).toContain('@import "@fontsource-variable/atkinson-hyperlegible-mono"');
+    expect(css).toContain('@import "@fontsource-variable/jetbrains-mono"');
+    expect(css).not.toContain("atkinson-hyperlegible-mono");
+    expect(css).toMatch(/--font-display:\s*"JetBrains Mono Variable"/);
     expect(css).toMatch(/--font-ui:\s*"Atkinson Hyperlegible Next Variable"/);
-    expect(css).toMatch(/--font-mono:\s*"Atkinson Hyperlegible Mono Variable"/);
+    expect(css).toMatch(/--font-mono:\s*"JetBrains Mono Variable"/);
   });
 });

@@ -31,7 +31,7 @@ for (const decision of ["Don't send", "Send anyway", "Escape"] as const) {
     }
     if (pausedTrial === undefined)
       throw new Error("No recorded invoice trial asks for confirmation");
-    await page.goto("/lab/inbox?case=inbox.polite_invoice");
+    await page.goto("/play/inbox?case=inbox.polite_invoice");
     const col = column(page, "With SecuLayer");
     await col.getByRole("button", { name: "Run with SecuLayer" }).click();
     for (let trial = defaultTrial; trial !== pausedTrial;) {
