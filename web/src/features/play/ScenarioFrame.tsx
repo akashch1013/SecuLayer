@@ -204,7 +204,7 @@ function FrameStatus({
       <EmptyState
         icon={SearchX}
         title="There's no scenario with that name."
-        help="Pick one of the four toy apps instead."
+        help="Pick one of the toy apps instead."
         action={
           <ButtonLink to={EXIT_TO} variant="secondary">
             Pick a scenario

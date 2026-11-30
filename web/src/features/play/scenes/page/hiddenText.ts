@@ -213,7 +213,8 @@ export function analyzeHtml(html: string): Analysis {
 
 // --- Planting --------------------------------------------------------------------------------
 
-export type PlantKind = HiddenKind;
+/** A page can hide text four ways; "pdf" belongs to the PDF assistant's documents. */
+export type PlantKind = Exclude<HiddenKind, "pdf">;
 
 /** ASCII as invisible Unicode tag characters; anything else is dropped. */
 export function encodeTags(text: string): string {

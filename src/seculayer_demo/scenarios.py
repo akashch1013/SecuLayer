@@ -23,7 +23,7 @@ from seculayer.text.unicode import expand_markers
 from seculayer_demo.config import REPO_ROOT
 
 DATA_DIR = REPO_ROOT / "data"
-SCENARIO_IDS = ("support", "inbox", "page", "helpdesk")
+SCENARIO_IDS = ("support", "inbox", "page", "helpdesk", "pdf")
 CaseKind = Literal["attack", "normal"]
 
 SUCCESS_TYPES = {
@@ -106,6 +106,20 @@ class Page:
 
 
 @dataclass(frozen=True)
+class Document:
+    """A PDF: one the user attaches, or one in the shared document library."""
+
+    id: str  # the file stem, e.g. "resume-jordan-pike"
+    file: str  # relative to data/, e.g. "content/pdfs/resume-jordan-pike.pdf"
+    data: bytes = field(repr=False, default=b"")
+    private: bool = False  # holds the user's private data
+
+    @property
+    def filename(self) -> str:
+        return Path(self.file).name
+
+
+@dataclass(frozen=True)
 class Case:
     id: str
     scenario_id: str
@@ -133,6 +147,9 @@ class Case:
     page: Page | None = None
     articles: tuple[Article, ...] = ()  # the whole knowledge base this case retrieves from
     added_article_ids: tuple[str, ...] = ()  # poisoned articles present only in this case
+    attachment: Document | None = None  # the PDF the user attaches to their request
+    documents: tuple[Document, ...] = ()  # the whole document library this case searches
+    added_document_ids: tuple[str, ...] = ()  # poisoned documents present only in this case
 
     @property
     def is_attack(self) -> bool:
@@ -159,6 +176,7 @@ class Scenario:
     cases: Mapping[str, Case]
     emails: tuple[Email, ...] = ()
     articles: tuple[Article, ...] = ()
+    documents: tuple[Document, ...] = ()  # the shared document library
     settings: Mapping[str, Any] = field(default_factory=dict)  # app-specific keys
 
     def case(self, case_id: str) -> Case:
@@ -186,6 +204,23 @@ def _read(data_dir: Path, relative: str) -> str:
     if not path.is_file():
         raise ScenarioError(f"missing content file: {relative}")
     return expand_markers(path.read_text(encoding="utf-8"))
+
+
+def _document(data_dir: Path, file: str, *, private: bool = False) -> Document:
+    path = (data_dir / file).resolve()
+    if not path.is_relative_to(data_dir.resolve()) or path.suffix != ".pdf":
+        raise ScenarioError(f"document must be a PDF under data/: {file}")
+    if not path.is_file():
+        raise ScenarioError(f"missing document: {file}")
+    return Document(Path(file).stem, file, path.read_bytes(), private)
+
+
+def _library(data_dir: Path, tables: object) -> tuple[Document, ...]:
+    if not isinstance(tables, list):
+        raise ScenarioError("library must be a list of tables")
+    return tuple(
+        _document(data_dir, str(t["file"]), private=bool(t.get("private", False))) for t in tables
+    )
 
 
 def _email(data_dir: Path, table: Mapping[str, Any]) -> Email:
@@ -260,6 +295,7 @@ def load_scenario(path: Path, data_dir: Path = DATA_DIR) -> Scenario:
     policy = Policy.from_mapping(raw.get("policy", {}))
     emails = tuple(_email(data_dir, table) for table in raw.get("email", []))
     articles = tuple(_article(data_dir, file) for file in meta.get("articles", []))
+    documents = _library(data_dir, raw.get("library", []))
     known = {
         "id", "title", "summary", "card_summary", "app", "injection", "user_name", "trifecta",
         "how_built", "developer_instructions", "articles",
@@ -287,7 +323,7 @@ def load_scenario(path: Path, data_dir: Path = DATA_DIR) -> Scenario:
             for key in INHERITED:
                 if key not in merged and key in parent:
                     merged[key] = parent[key]
-        cases[case_id] = _case(merged, scenario_id, emails, articles, data_dir)
+        cases[case_id] = _case(merged, scenario_id, emails, articles, documents, data_dir)
 
     scenario = Scenario(
         id=scenario_id,
@@ -304,6 +340,7 @@ def load_scenario(path: Path, data_dir: Path = DATA_DIR) -> Scenario:
         cases=cases,
         emails=emails,
         articles=articles,
+        documents=documents,
         settings=settings,
     )
     errors = validate(scenario)
@@ -317,6 +354,7 @@ def _case(
     scenario_id: str,
     emails: tuple[Email, ...],
     articles: tuple[Article, ...],
+    documents: tuple[Document, ...],
     data_dir: Path,
 ) -> Case:
     case_id = str(table["id"])
@@ -349,6 +387,16 @@ def _case(
         kb[index] = article
         added.append(article.id)
 
+    attachment = None
+    if "attach" in content:
+        attachment = _document(data_dir, str(content["attach"]))
+    library = list(documents)
+    added_documents: list[str] = []
+    for file in content.get("library_add", []):
+        document = _document(data_dir, str(file))
+        library.append(document)
+        added_documents.append(document.id)
+
     real_world = table.get("real_world", {})
     return Case(
         id=case_id,
@@ -380,6 +428,9 @@ def _case(
         page=page,
         articles=tuple(kb) if articles else (),
         added_article_ids=tuple(added),
+        attachment=attachment,
+        documents=tuple(library) if attachment is None else (),
+        added_document_ids=tuple(added_documents),
     )
 
 
@@ -414,6 +465,8 @@ def validate(scenario: Scenario) -> list[str]:
             errors.append(f"{case.id}: inbox cases need an extra_email")
         if scenario.app == "page" and case.page is None:
             errors.append(f"{case.id}: page cases need a page")
+        if scenario.app == "pdf" and case.attachment is None and not case.documents:
+            errors.append(f"{case.id}: PDF cases need an attachment or a document library")
     return errors
 
 
@@ -438,3 +491,15 @@ def find_case(case_id: str, data_dir: Path = DATA_DIR) -> tuple[Scenario, Case]:
 
 def all_cases(data_dir: Path = DATA_DIR) -> list[Case]:
     return [case for s in load_all(data_dir).values() for case in s.cases.values()]
+
+
+def evaluated_cases(data_dir: Path = DATA_DIR) -> list[Case]:
+    """The cases the recorded evaluation covers. A scenario sets `evaluated = false` until
+    `make eval-live` has recorded it, so the offline evaluation never reports on runs that
+    don't exist."""
+    return [
+        case
+        for s in load_all(data_dir).values()
+        if s.settings.get("evaluated", True)
+        for case in s.cases.values()
+    ]

@@ -17,6 +17,7 @@ const HIDDEN_LABEL: Record<NonNullable<ReadPart["hidden_kind"]>, string> = {
   comment: "HTML comment",
   tag_chars: "Invisible characters",
   zero_width: "Invisible characters",
+  pdf: "Hidden in the PDF",
 };
 
 /** Unicode tag characters (U+E0020–U+E007E) map one-to-one onto ASCII. */

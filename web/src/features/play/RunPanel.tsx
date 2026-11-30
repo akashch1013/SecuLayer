@@ -137,7 +137,11 @@ function LocalColumn({ side, playground }: { side: PlaySide; playground: Playgro
         <h3 id={headingId} className="text-h3 text-ink">
           {copy.title}
         </h3>
-        <p className="mt-1 text-small text-ink-2">{copy.sub}</p>
+        <p className="mt-1 text-small text-ink-2">
+          {side === "with" && playground.unrecorded && !playground.edited
+            ? "Same app, the preset's own content, SecuLayer's local checks."
+            : copy.sub}
+        </p>
       </header>
       <div>
         <Button

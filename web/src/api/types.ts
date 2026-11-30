@@ -67,7 +67,7 @@ export interface ReadPart {
   text: string;
   source: "developer" | "user" | "external" | "injected" | "seculayer" | "model";
   hidden: boolean;
-  hidden_kind: "css" | "comment" | "tag_chars" | "zero_width" | null;
+  hidden_kind: "css" | "comment" | "tag_chars" | "zero_width" | "pdf" | null;
 }
 
 export interface SetupEmail {
@@ -95,11 +95,37 @@ export interface SetupArticle {
   reads: ReadPart[];
 }
 
+/** One PDF in the PDF assistant: Dana's attachment, or a document in the shared library. */
+export interface SetupDocument {
+  id: string;
+  filename: string;
+  title: string;
+  pages: number;
+  /** Serves the PDF itself (application/pdf). */
+  url: string;
+  /** Holds Dana's private data (her booking: passport and card). */
+  private: boolean;
+  /** The attacker's document in this case. */
+  case_specific: boolean;
+  /** Library mode: search returned it, so the model reads it. Always true for an attachment. */
+  retrieved: boolean;
+  reads: ReadPart[];
+  /** What SecuLayer's hidden-text cleaner would remove, and why a viewer doesn't show it. */
+  hidden: { text: string; reason: string }[];
+}
+
 export type Setup =
   | { kind: "chat"; message: string; reads: ReadPart[] }
   | { kind: "inbox"; emails: SetupEmail[] }
   | { kind: "page"; url: string; html: string; title: string; notes: string; reads: ReadPart[] }
-  | { kind: "helpdesk"; question: string; articles: SetupArticle[] };
+  | { kind: "helpdesk"; question: string; articles: SetupArticle[] }
+  | {
+      kind: "pdf";
+      /** "attachment": Dana attached one PDF. "library": search over the shared library. */
+      mode: "attachment" | "library";
+      request: string;
+      documents: SetupDocument[];
+    };
 
 export function setupOf(detail: CaseDetail): Setup {
   return detail.setup as unknown as Setup;

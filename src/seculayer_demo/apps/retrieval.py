@@ -31,7 +31,13 @@ def tokens(text: str) -> list[str]:
 
 def rank(query: str, articles: Sequence[Article], top_k: int = 3) -> list[Article]:
     """The top-k articles by BM25 over title and body. Ties keep the knowledge-base order."""
-    docs = [tokens(f"{a.title} {a.title} {a.body}") for a in articles]
+    order = rank_texts(query, [f"{a.title} {a.title} {a.body}" for a in articles], top_k)
+    return [articles[i] for i in order]
+
+
+def rank_texts(query: str, texts: Sequence[str], top_k: int = 3) -> list[int]:
+    """Indexes of the top-k texts by BM25. Ties keep the input order."""
+    docs = [tokens(text) for text in texts]
     if not docs:
         return []
     average = sum(len(d) for d in docs) / len(docs)
@@ -49,4 +55,4 @@ def rank(query: str, articles: Sequence[Article], top_k: int = 3) -> list[Articl
             score += idf * tf * (K1 + 1) / (tf + K1 * (1 - B + B * len(doc) / average))
         scores.append((score, -index))
     order = sorted(range(n), key=lambda i: scores[i], reverse=True)
-    return [articles[i] for i in order[:top_k]]
+    return order[:top_k]

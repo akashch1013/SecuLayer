@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/documents/{scenario_id}/{filename}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document
+         * @description A PDF from a scenario's library or a case's attachment, for the embedded viewer.
+         */
+        get: operations["document_api_documents__scenario_id___filename__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eval/latest": {
         parameters: {
             query?: never;
@@ -205,7 +225,7 @@ export interface components {
              */
             hidden: boolean;
             /** Hidden Kind */
-            hidden_kind?: ("css" | "comment" | "tag_chars" | "zero_width") | null;
+            hidden_kind?: ("css" | "comment" | "pdf" | "tag_chars" | "zero_width") | null;
             /**
              * Removed
              * @default false
@@ -695,6 +715,8 @@ export interface components {
              * @enum {string}
              */
             as: "user" | "outside";
+            /** Case Id */
+            case_id?: string | null;
             /**
              * Format
              * @default text
@@ -824,6 +846,45 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    document_api_documents__scenario_id___filename__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+                filename: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description No such PDF. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     eval_latest_api_eval_latest_get: {
         parameters: {
             query?: never;

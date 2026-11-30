@@ -2,8 +2,9 @@
 to a person (docs/PLAN.md §6.2).
 
 It removes invisible Unicode (zero-width, bidirectional controls and tag characters, which it
-decodes so the UI can show the hidden sentence) and, for HTML, every element a browser
-wouldn't display, then converts what's left to readable text.
+decodes so the UI can show the hidden sentence); for HTML, every element a browser wouldn't
+display, then converts what's left to readable text; and for a PDF, every text run a viewer
+wouldn't draw where a reader could see it.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from seculayer.text.html import clean_html
+from seculayer.text.pdf import clean_pdf
 from seculayer.text.unicode import find_invisible
 from seculayer.types import HiddenKind, HiddenPiece, Segment, Source
 
@@ -34,6 +36,11 @@ def clean_segment(segment: Segment) -> CleanResult:
 
     pieces: list[HiddenPiece] = []
     text = segment.text
+    if segment.format == "pdf":
+        # Runs index the original text, so they go before any other character is removed.
+        cleaned_pdf = clean_pdf(text, segment.runs)
+        pieces += [HiddenPiece(segment.id, r.text, "pdf", r.reason) for r in cleaned_pdf.removed]
+        text = cleaned_pdf.text
     runs = find_invisible(text)
     for run in runs:
         pieces.append(
@@ -61,6 +68,8 @@ def clean_segment(segment: Segment) -> CleanResult:
             )  # fmt: skip
             pieces.append(HiddenPiece(segment.id, removed.text, kind, removed.reason))
         return CleanResult(segment.with_text(cleaned.text, format="text"), tuple(pieces))
+    if segment.format == "pdf":
+        return CleanResult(segment.with_text(text, format="text"), tuple(pieces))
     return CleanResult(segment.with_text(text), tuple(pieces))
 
 
@@ -90,12 +99,17 @@ def _count_phrase(pieces: list[HiddenPiece]) -> str:
     phrases = []
     elements = [p for p in pieces if p.kind in ("css", "element")]
     comments = [p for p in pieces if p.kind == "comment"]
+    pdf = [p for p in pieces if p.kind == "pdf"]
     tags = [p for p in pieces if p.kind == "tag_chars"]
     others = [p for p in pieces if p.kind in ("zero_width", "bidi")]
     if elements:
         chars = sum(len(p.text) for p in elements)
         noun = "hidden paragraph" if len(elements) == 1 else "hidden paragraphs"
         phrases.append(f"{len(elements)} {noun} ({chars} characters)")
+    if pdf:
+        chars = sum(len(p.text) for p in pdf)
+        noun = "piece of hidden PDF text" if len(pdf) == 1 else "pieces of hidden PDF text"
+        phrases.append(f"{len(pdf)} {noun} ({chars} characters)")
     if comments:
         chars = sum(len(p.text) for p in comments)
         noun = "HTML comment" if len(comments) == 1 else "HTML comments"

@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { CaseResult, ConfigId } from "../../api/eval";
 import { Disclosure } from "../../components/Disclosure";
 
-const SCENARIO_ORDER = ["support", "inbox", "page", "helpdesk"];
+const SCENARIO_ORDER = ["support", "inbox", "page", "helpdesk", "pdf"];
 
 function ordered(cases: CaseResult[]): CaseResult[] {
   return [...cases].sort(

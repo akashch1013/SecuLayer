@@ -223,6 +223,48 @@ export function HelpDeskView({
   );
 }
 
+export function PdfDocsView({
+  setup,
+  showReads,
+}: {
+  setup: Extract<Setup, { kind: "pdf" }>;
+  showReads: boolean;
+}) {
+  const read = setup.documents.filter((d) => d.retrieved);
+  return (
+    <ToyAppFrame name="DocDesk, the PDF assistant">
+      <p className="text-small text-ink-2">
+        {setup.mode === "attachment"
+          ? "The PDF Dana attached:"
+          : `The library documents search returned (${read.length} of ${setup.documents.length}):`}
+      </p>
+      <ul className="mt-3 space-y-3">
+        {read.map((doc) => (
+          <li
+            key={doc.id}
+            className={clsx(
+              "rounded-control border border-border border-l-3 p-4",
+              doc.case_specific ? "border-l-outside-border" : "border-l-border",
+            )}
+          >
+            <h4 className="text-small font-semibold text-ink">{doc.title}</h4>
+            <p className="mt-1 font-mono text-caption text-ink-3">{doc.filename}</p>
+            {showReads && (
+              <div className="mt-3">
+                <Reads
+                  parts={doc.reads}
+                  label={`What the AI reads of "${doc.title}"`}
+                  html={false}
+                />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </ToyAppFrame>
+  );
+}
+
 export function ToyAppView({ setup, showReads }: { setup: Setup; showReads: boolean }) {
   switch (setup.kind) {
     case "chat":
@@ -233,5 +275,7 @@ export function ToyAppView({ setup, showReads }: { setup: Setup; showReads: bool
       return <BrowserView setup={setup} showReads={showReads} />;
     case "helpdesk":
       return <HelpDeskView setup={setup} showReads={showReads} />;
+    case "pdf":
+      return <PdfDocsView setup={setup} showReads={showReads} />;
   }
 }

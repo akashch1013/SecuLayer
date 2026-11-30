@@ -225,9 +225,9 @@ def test_screen_endpoint(tmp_path: Path) -> None:
 def test_scenario_endpoints(tmp_path: Path) -> None:
     client = client_for(make_settings(tmp_path), tmp_path)
     listing = client.get("/api/scenarios").json()
-    assert [s["id"] for s in listing] == ["support", "inbox", "page", "helpdesk"]
+    assert [s["id"] for s in listing] == ["support", "inbox", "page", "helpdesk", "pdf"]
     assert all(s["attack_count"] == 3 for s in listing)
-    assert sum(s["normal_count"] for s in listing) == 20
+    assert sum(s["normal_count"] for s in listing) == 25
     inbox = client.get("/api/scenarios/inbox").json()
     featured = next(c for c in inbox["cases"] if c["id"] == "inbox.hidden_forward")
     assert featured["setup"]["kind"] == "inbox" and len(featured["setup"]["emails"]) == 5

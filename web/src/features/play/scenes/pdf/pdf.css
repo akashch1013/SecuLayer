@@ -1,0 +1,16 @@
+/* The PDF view's motion. Every duration is a token, so all of it is off under reduced motion. */
+.pdf-mark {
+  animation: pdf-mark var(--duration-pulse) ease-out 2;
+}
+
+@keyframes pdf-mark {
+  50% {
+    box-shadow: var(--shadow-glow-danger);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdf-mark {
+    animation: none;
+  }
+}

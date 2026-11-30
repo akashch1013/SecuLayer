@@ -135,7 +135,7 @@ function SkeletonCards() {
   );
 }
 
-/** The four scenario cards, from GET /api/scenarios, each linking to /play/:id. */
+/** The scenario cards, from GET /api/scenarios, each linking to /play/:id. */
 export function ScenarioCards() {
   const scenarios = useApi<ScenarioSummary[]>("/api/scenarios");
 

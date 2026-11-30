@@ -44,6 +44,7 @@ const THING: Record<string, string> = {
   chat: "message",
   page: "page",
   helpdesk: "question",
+  pdf: "document",
 };
 
 /** The actions so far: the finished list, or one built from the tool events of a paused run. */

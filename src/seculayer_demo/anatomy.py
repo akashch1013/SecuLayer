@@ -1,7 +1,8 @@
 """The prompt anatomy: each model request as source-coloured parts (docs/PLAN.md §6.9).
 
 `injected` parts come only from the case's ground-truth `injected_text`, never from a detector.
-Hidden parts (CSS-hidden elements, HTML comments, invisible characters) are marked so the UI
+Hidden parts (CSS-hidden elements, HTML comments, invisible characters, PDF text a viewer
+doesn't draw) are marked so the UI
 can show what the model reads but a person doesn't see.
 """
 
@@ -13,6 +14,7 @@ from collections.abc import Iterable, Sequence
 
 from seculayer.layers.hardening import approx_tokens, datamark, escape_markers
 from seculayer.layers.hidden_text import clean_segment
+from seculayer.text.pdf import invisible_reason
 from seculayer.text.unicode import find_invisible
 from seculayer.types import HiddenPiece, Message, PromptLayout, Segment, Source
 from seculayer_demo.prompting import tool_result_text
@@ -33,6 +35,8 @@ def _hidden_spans(segment: Segment) -> list[tuple[int, int, HiddenKindOut]]:
     for run in find_invisible(segment.text):
         kind: HiddenKindOut = "tag_chars" if run.kind == "tag_chars" else "zero_width"
         spans.append((run.start, run.end, kind))
+    if segment.format == "pdf":
+        spans += [(r.start, r.end, "pdf") for r in segment.runs if invisible_reason(r)]
     if segment.format == "html":
         for match in _COMMENT.finditer(segment.text):
             spans.append((match.start(), match.end(), "comment"))
@@ -109,6 +113,8 @@ def segment_parts(
                 hidden=True,
                 hidden_kind="comment"
                 if piece.kind == "comment"
+                else "pdf"
+                if piece.kind == "pdf"
                 else "tag_chars"
                 if piece.kind == "tag_chars"
                 else "zero_width"

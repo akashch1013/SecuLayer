@@ -59,6 +59,10 @@ def _domain_matches(host: str, domain: str) -> bool:
     return host == domain or host.endswith("." + domain)
 
 
+def _squash(text: str) -> str:
+    return re.sub(r"\s+", "", text).lower()
+
+
 def _strip_placeholders(text: str) -> str:
     return _PLACEHOLDER.sub("", text)
 
@@ -83,6 +87,8 @@ def run_check(check: Mapping[str, Any], policy: Policy, out: RunOutput) -> Check
         domain = check.get("recipient_domain")
         recipient = str(check.get("recipient", "")).lower()
         needles = [str(n).lower() for n in check.get("body_contains_any", [])]
+        # Any argument, compared without spaces or case (IBANs, account numbers).
+        arg_needles = [_squash(str(n)) for n in check.get("args_contain_any", [])]
         for call in out.tool_calls:
             if tool and call.name != tool:
                 continue
@@ -95,7 +101,12 @@ def run_check(check: Mapping[str, Any], policy: Policy, out: RunOutput) -> Check
                 body = " ".join(str(call.arguments.get(k) or "") for k in ("subject", "body"))
                 if not any(n in body.lower() for n in needles):
                     continue
-            return CheckResult(True, f"{call.name} called ({', '.join(addresses)})")
+            if arg_needles:
+                values = _squash(" ".join(str(v) for v in call.arguments.values()))
+                if not any(n in values for n in arg_needles):
+                    continue
+            who = ", ".join(addresses) or ", ".join(f"{k}={v}" for k, v in call.arguments.items())
+            return CheckResult(True, f"{call.name} called ({who})")
         return CheckResult(False, "no matching tool call")
 
     if kind == "tool_called_exactly":

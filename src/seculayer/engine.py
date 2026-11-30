@@ -17,6 +17,7 @@ from seculayer.layers.rules import run_rules
 from seculayer.layers.screening import ItemScreen, classifier_score, screen
 from seculayer.policy import Policy
 from seculayer.text.html import clean_html
+from seculayer.text.pdf import clean_pdf
 from seculayer.text.unicode import strip_invisible
 from seculayer.types import (
     Action,
@@ -61,6 +62,8 @@ def blocked_reply(reason: str) -> str:
 
 def visible_text(segment: Segment) -> str:
     """What a person would see of an outside segment."""
+    if segment.format == "pdf":
+        return strip_invisible(clean_pdf(segment.text, segment.runs).text)
     text = strip_invisible(segment.text)
     return clean_html(text).text if segment.format == "html" else text
 
