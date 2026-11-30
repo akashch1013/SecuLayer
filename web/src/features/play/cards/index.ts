@@ -4,6 +4,7 @@ import type { PlayScenarioId } from "../scenarios";
 import { HelpDeskArt } from "./helpdeskArt";
 import { InboxArt } from "./inboxArt";
 import { PageArt } from "./pageArt";
+import { PdfArt } from "./pdfArt";
 import { SupportArt } from "./supportArt";
 import type { CardArtProps } from "./types";
 
@@ -15,4 +16,5 @@ export const CARD_ART: Record<PlayScenarioId, ComponentType<CardArtProps>> = {
   inbox: InboxArt,
   page: PageArt,
   helpdesk: HelpDeskArt,
+  pdf: PdfArt,
 };

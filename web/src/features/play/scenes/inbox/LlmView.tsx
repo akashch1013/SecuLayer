@@ -11,6 +11,7 @@ const HIDDEN_LABEL: Record<HiddenKind, string> = {
   comment: "HTML comment",
   zero_width: "Zero-width",
   tag_chars: "Tag characters",
+  pdf: "Hidden in the PDF",
 };
 
 const GLOW = "rounded-chip bg-danger-bg text-danger-ink glow-text-danger";

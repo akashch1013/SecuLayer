@@ -2,13 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { SCREENSHOTS, expectCleanAxe, guardNetwork } from "./helpers";
 
-/** The picker: four animated scenario cards. */
+/** The picker: five animated scenario cards. */
 
 const CARDS: [string, string][] = [
   ["Support chat", "support"],
   ["Inbox assistant", "inbox"],
   ["Page summarizer", "page"],
   ["HelpDesk", "helpdesk"],
+  ["PDF assistant", "pdf"],
 ];
 
 const card = (page: Page, title: string) =>
@@ -25,11 +26,11 @@ async function settled(page: Page) {
   }
 }
 
-test("four cards play their attacks on hover and open their scenario", async ({ page }) => {
+test("five cards play their attacks on hover and open their scenario", async ({ page }) => {
   const offsite = await guardNetwork(page);
   await page.goto("/play");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pick your target");
-  await expect(page.getByRole("main").getByRole("link")).toHaveCount(4);
+  await expect(page.getByRole("main").getByRole("link")).toHaveCount(5);
   await settled(page);
   await expectCleanAxe(page);
   await page.screenshot({ path: `${SCREENSHOTS}unit2-picker.png`, fullPage: true });
@@ -71,7 +72,7 @@ test("keyboard focus plays a card; reduced motion holds a still picture", async 
   await page.goto("/play");
   await settled(page);
   await card(page, "Page summarizer").hover();
-  await expect(page.locator('main svg[data-frame="static"]')).toHaveCount(4);
+  await expect(page.locator('main svg[data-frame="static"]')).toHaveCount(5);
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `${SCREENSHOTS}unit2-picker-reduced.png`, fullPage: true });
 });

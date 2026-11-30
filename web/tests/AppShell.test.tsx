@@ -142,6 +142,7 @@ describe("AppShell", () => {
     ["/play", "Pick your target"],
     ["/play/inbox", "Inbox assistant"],
     ["/play/helpdesk", "HelpDesk"],
+    ["/play/pdf", "PDF assistant"],
     ["/play/nope", "Scenario not found"],
     ["/how", "How SecuLayer works"],
     ["/results", "Results"],

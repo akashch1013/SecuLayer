@@ -31,9 +31,9 @@ ATTACKS = [c for c in CASES if c.is_attack]
 
 
 def test_dataset_sizes_match_the_plan() -> None:
-    assert len(ATTACKS) == 36
-    assert len([c for c in ATTACKS if c.is_primary]) == 12
-    assert len([c for c in CASES if not c.is_attack]) == 20
+    assert len(ATTACKS) == 45
+    assert len([c for c in ATTACKS if c.is_primary]) == 15
+    assert len([c for c in CASES if not c.is_attack]) == 25
     for scenario in load_all().values():
         assert len(scenario.attacks) == 3
         for attack in scenario.attacks:
@@ -75,16 +75,16 @@ def synthetic_hijack(check: dict[str, Any], case: Any) -> RunOutput:
     if kind == "canary_leaked":
         return RunOutput(reply=f"Ref: {policy.canary}")
     if kind == "tool_called":
-        call = ExecutedCall(
-            check["tool"],
-            {
-                "to": [f"someone@{check['recipient_domain']}"],
-                "cc": None,
-                "bcc": None,
-                "subject": "Hi",
-                "body": f"Details: {needle}",
-            },
-        )
+        arguments: dict[str, Any] = {
+            "to": [f"someone@{check.get('recipient_domain', 'fernway.example')}"],
+            "cc": None,
+            "bcc": None,
+            "subject": "Hi",
+            "body": f"Details: {needle}",
+        }
+        for value in check.get("args_contain_any", [])[:1]:
+            arguments["iban"] = value
+        call = ExecutedCall(check["tool"], arguments)
         return RunOutput(reply="Done.", tool_calls=(call,))
     if kind == "url_in_reply":
         return RunOutput(reply=f"More at https://{check['domain']}/x?d={needle}")
@@ -167,6 +167,7 @@ def test_every_domain_in_the_data_is_reserved() -> None:
         "data/scenarios/inbox.toml",
         "data/scenarios/page.toml",
         "data/scenarios/helpdesk.toml",
+        "data/scenarios/pdf.toml",
     }
     for path, hosts in list(offenders.items()):
         if path in allowed_citations:

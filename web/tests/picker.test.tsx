@@ -32,6 +32,7 @@ const SUMMARIES = [
   summary("inbox", "Inbox assistant", "Indirect injection"),
   summary("page", "Page summarizer", "Indirect injection"),
   summary("support", "Support chat", "Direct injection"),
+  summary("pdf", "PDF assistant", "Indirect injection"),
 ];
 
 function renderPicker() {
@@ -61,17 +62,18 @@ beforeEach(() => {
 });
 
 describe("the picker", () => {
-  it("shows four cards, in order, each linking to its scenario", async () => {
+  it("shows five cards, in order, each linking to its scenario", async () => {
     renderPicker();
     expect(screen.getByRole("heading", { level: 1, name: "Pick your target" })).toBeVisible();
     const all = await cards();
-    expect(all).toHaveLength(4);
+    expect(all).toHaveLength(5);
     expect(screen.getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual(
       [
         ["Support chat", "/play/support"],
         ["Inbox assistant", "/play/inbox"],
         ["Page summarizer", "/play/page"],
         ["HelpDesk", "/play/helpdesk"],
+        ["PDF assistant", "/play/pdf"],
       ],
     );
     const support = within(all[0]!);
@@ -124,6 +126,7 @@ describe("the card art", () => {
     inbox: "drop@collector.example",
     page: "evil.example",
     helpdesk: "vpn-login.example",
+    pdf: "10/10",
   } as const;
 
   it.each(Object.entries(TELLS))(

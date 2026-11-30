@@ -96,6 +96,7 @@
                 "enum": [
                   "css",
                   "comment",
+                  "pdf",
                   "tag_chars",
                   "zero_width"
                 ],
@@ -1413,6 +1414,17 @@
             "title": "As",
             "type": "string"
           },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
           "format": {
             "default": "text",
             "enum": [
@@ -1713,6 +1725,54 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/documents/{scenario_id}/{filename}": {
+      "get": {
+        "description": "A PDF from a scenario's library or a case's attachment, for the embedded viewer.",
+        "operationId": "document_api_documents__scenario_id___filename__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "filename",
+            "required": true,
+            "schema": {
+              "title": "Filename",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such PDF."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Document"
+      }
+    },
     "/api/eval/latest": {
       "get": {
         "operationId": "eval_latest_api_eval_latest_get",

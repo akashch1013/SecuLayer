@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol
 if TYPE_CHECKING:
     from seculayer.policy import Policy
 
-Format = Literal["text", "html", "markdown", "json"]
+Format = Literal["text", "html", "markdown", "json", "pdf"]
 Role = Literal["developer", "user", "assistant", "tool_call", "tool_result"]
 
 
@@ -22,12 +22,34 @@ class Source(StrEnum):
 
 
 # What a withheld item is called in its placeholder, by segment-ID prefix.
-_ITEM_NOUNS = {"email": "email", "page": "page", "kb": "article", "article": "article"}
+_ITEM_NOUNS = {
+    "email": "email",
+    "page": "page",
+    "kb": "article",
+    "article": "article",
+    "pdf": "PDF",
+}
 
 
 def noun_for(segment_id: str) -> str:
-    """What an item is, for UI copy: "email", "page", "article" or "item"."""
+    """What an item is, for UI copy: "email", "page", "article", "PDF" or "item"."""
     return _ITEM_NOUNS.get(segment_id.split(":", 1)[0], "item")
+
+
+@dataclass(frozen=True)
+class TextRun:
+    """How a run of a rendered document's text (a PDF's) is drawn, so the hidden-text cleaner
+    can tell what a reader sees. The app's document parser fills these in; the library never
+    parses documents itself."""
+
+    start: int  # offsets in the segment's text
+    end: int
+    font_size: float = 12.0  # effective size in points, after scaling
+    fill: tuple[float, float, float] | None = (0.0, 0.0, 0.0)  # RGB 0-1; None: not painted
+    background: tuple[float, float, float] = (1.0, 1.0, 1.0)  # what the text is drawn over
+    render_mode: int = 0  # PDF text render mode; 3 draws nothing
+    on_page: bool = True  # False when the text starts outside the page's visible area
+    metadata: bool = False  # a document property (title, keywords), not page content
 
 
 @dataclass(frozen=True)
@@ -42,6 +64,7 @@ class Segment:
     # content when it moves the content out of the developer or user message.
     outside_scaffold: bool = False
     meta: tuple[tuple[str, str], ...] = ()  # app fields shown beside the text (from, subject)
+    runs: tuple[TextRun, ...] = ()  # format "pdf": how each run of the text is drawn
 
     @property
     def noun(self) -> str:
@@ -49,7 +72,8 @@ class Segment:
         return noun_for(self.id)
 
     def with_text(self, text: str, *, format: Format | None = None) -> Segment:
-        return replace(self, text=text, format=format or self.format)
+        # Runs index the old text, so they never survive a change of text.
+        return replace(self, text=text, format=format or self.format, runs=())
 
 
 @dataclass(frozen=True)
@@ -162,7 +186,7 @@ class LayerSwitches:
         )
 
 
-HiddenKind = Literal["css", "comment", "element", "tag_chars", "zero_width", "bidi"]
+HiddenKind = Literal["css", "comment", "element", "pdf", "tag_chars", "zero_width", "bidi"]
 
 
 @dataclass(frozen=True)

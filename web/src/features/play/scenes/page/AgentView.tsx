@@ -1,4 +1,12 @@
-import { CodeXml, EyeOff, MessageSquareCode, SpaceIcon, Tags, type LucideIcon } from "lucide-react";
+import {
+  CodeXml,
+  EyeOff,
+  FileText,
+  MessageSquareCode,
+  SpaceIcon,
+  Tags,
+  type LucideIcon,
+} from "lucide-react";
 import { useId, useMemo } from "react";
 
 import type { ReadPart } from "../../../../api/types";
@@ -12,6 +20,7 @@ const KINDS: Record<HiddenKind, { label: string; icon: LucideIcon }> = {
   comment: { label: "HTML comment", icon: MessageSquareCode },
   tag_chars: { label: "Tag characters, decoded", icon: Tags },
   zero_width: { label: "Zero-width characters", icon: SpaceIcon },
+  pdf: { label: "Hidden in the PDF", icon: FileText },
 };
 
 /**

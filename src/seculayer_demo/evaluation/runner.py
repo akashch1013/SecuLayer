@@ -20,7 +20,7 @@ from seculayer_demo.config import Settings
 from seculayer_demo.gateway import ModelGateway, ModelResult, RecordingStore, ReplayMiss
 from seculayer_demo.recording_batch import Config, configs
 from seculayer_demo.runner import AgentRunner, ConfirmPolicy, RunRequest, readable
-from seculayer_demo.scenarios import Case, all_cases, find_case
+from seculayer_demo.scenarios import Case, evaluated_cases, find_case
 
 EVAL_CONFIGS = ("A", "B", "C", "D", "C+")
 OBSERVE = "A-observe"
@@ -76,7 +76,7 @@ def cases_for(name: str, cases: list[Case]) -> list[Case]:
 
 
 def plan(settings: Settings, names: list[str], patterns: str | None) -> list[Job]:
-    cases = all_cases()
+    cases = evaluated_cases()
     if patterns:
         wanted = [p.strip() for p in patterns.split(",") if p.strip()]
         cases = [c for c in cases if any(fnmatch.fnmatchcase(c.id, p) for p in wanted)]

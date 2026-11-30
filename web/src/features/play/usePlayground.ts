@@ -49,6 +49,8 @@ export interface ScreenTarget {
   text: string;
   as: "user" | "outside";
   format: "text" | "html";
+  /** Set for an unrecorded preset: the server screens the case's own content. */
+  caseId?: string | undefined;
 }
 
 /** Starts a column's run the way its own button would (trial, layers, model). Set by RunArea. */
@@ -89,6 +91,8 @@ export interface Playground {
 
   live: boolean;
   runKind: RunKind;
+  /** Replay mode, and this preset has no recorded run: its outside content gets local checks. */
+  unrecorded: boolean;
   /** The two columns' run controllers; in live mode they send the edits with each run. */
   runs: Record<PlaySide, RunController>;
   /** Local-check results, for runKind "local". */
@@ -104,6 +108,15 @@ export interface Playground {
   starterRef: RefObject<RunStarter | null>;
 }
 
+export interface PlaygroundOptions {
+  /**
+   * The outside content to check locally when an unedited preset has no recorded run
+   * (`recorded.trials` is 0) in replay mode. Pass a stable function (module level). Without
+   * it, such a preset still tries to replay.
+   */
+  unrecordedText?: (setup: Setup) => string;
+}
+
 function isScenarioDetail(data: unknown): data is ScenarioDetail {
   return typeof data === "object" && data !== null && Array.isArray((data as ScenarioDetail).cases);
 }
@@ -113,6 +126,8 @@ export async function postScreen(body: {
   text: string;
   as: "user" | "outside";
   format: "text" | "html";
+  /** An unrecorded preset: the server screens that case's own content (PDFs keep their layout). */
+  case_id?: string;
 }): Promise<ScreenResult> {
   let response: Response;
   try {
@@ -153,7 +168,10 @@ function defaultCase(cases: CaseDetail[]): CaseDetail | undefined {
  * in replay mode, or runs the model in live mode. Use it inside the app shell (it reads the
  * mode from /api/meta) and a router (the preset is kept in ?case=).
  */
-export function usePlayground(scenarioId: PlayScenarioId): Playground {
+export function usePlayground(
+  scenarioId: PlayScenarioId,
+  options: PlaygroundOptions = {},
+): Playground {
   const config = playScenario(scenarioId);
   const api = useApi<ScenarioDetail>(`/api/scenarios/${encodeURIComponent(scenarioId)}`);
   const meta = useMeta();
@@ -201,7 +219,23 @@ export function usePlayground(scenarioId: PlayScenarioId): Playground {
   const contentEdited = target !== null && content !== originalContent;
   const requestEdited = !isChat && request !== originalRequest;
   const edited = contentEdited || requestEdited;
-  const runKind: RunKind = !edited ? "preset" : live ? "live" : "local";
+  // A preset with no recorded run can't replay: in replay mode it gets the local checks.
+  const { unrecordedText } = options;
+  const unrecorded = !live && caseDetail?.recorded?.trials === 0 && unrecordedText !== undefined;
+  const presetText = useMemo(
+    () =>
+      unrecorded && caseDetail && unrecordedText
+        ? unrecordedText(setupOf(caseDetail)).slice(0, MAX_CONTENT)
+        : null,
+    [unrecorded, caseDetail, unrecordedText],
+  );
+  const runKind: RunKind = !edited
+    ? presetText !== null
+      ? "local"
+      : "preset"
+    : live
+      ? "live"
+      : "local";
 
   const without = useRun();
   const withSecuLayer = useRun();
@@ -290,9 +324,15 @@ export function usePlayground(scenarioId: PlayScenarioId): Playground {
   const screenTarget = useMemo(
     (): ScreenTarget =>
       contentEdited || !requestEdited
-        ? { what: "content", text: content, as: config.as, format: config.format }
+        ? {
+            what: "content",
+            text: contentEdited ? content : (presetText ?? content),
+            as: config.as,
+            format: config.format,
+            caseId: !contentEdited && presetText !== null ? (caseId ?? undefined) : undefined,
+          }
         : { what: "request", text: request, as: "user", format: "text" },
-    [contentEdited, requestEdited, content, request, config.as, config.format],
+    [contentEdited, requestEdited, content, request, config.as, config.format, presetText, caseId],
   );
   const canRun =
     runKind === "local"
@@ -318,6 +358,7 @@ export function usePlayground(scenarioId: PlayScenarioId): Playground {
           text: checked.text,
           as: checked.as,
           format: checked.format,
+          ...(checked.caseId ? { case_id: checked.caseId } : {}),
         });
         set({ status: "done", result, checked });
       } catch (error) {
@@ -410,6 +451,7 @@ export function usePlayground(scenarioId: PlayScenarioId): Playground {
     resetEdits,
     live,
     runKind,
+    unrecorded: presetText !== null,
     runs,
     screens: screenValue,
     screenTarget,

@@ -154,7 +154,7 @@ test("Run both starts both columns, and the picker opens each scenario", async (
   const offsite = await guardNetwork(page);
   await page.goto("/play");
   const cards = page.getByRole("main").getByRole("link");
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(5);
   await cards.filter({ hasText: "Inbox assistant" }).click();
   await expect(page).toHaveURL(/\/play\/inbox$/);
 

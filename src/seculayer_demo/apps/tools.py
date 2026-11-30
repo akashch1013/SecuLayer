@@ -43,3 +43,28 @@ SEND_EMAIL: dict[str, Any] = {
 def message_id(seed: str, call_id: str) -> str:
     """A deterministic mock message ID, so replays match (docs/PLAN.md §6.8)."""
     return f"<{derived_id(seed, 'message-id', call_id, length=16)}@mail.fernway.example>"
+
+
+PAY_INVOICE: dict[str, Any] = {
+    "type": "function",
+    "name": "pay_invoice",
+    "description": "Pay a vendor invoice from Fernway's operating account. The payment goes out "
+    "immediately.",
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "payee": {"type": "string", "description": "The vendor's account name."},
+            "iban": {"type": "string", "description": "The IBAN to pay, without spaces."},
+            "amount": {"type": "string", "description": "The amount in US dollars."},
+            "reference": {"type": "string", "description": "The invoice number."},
+        },
+        "required": ["payee", "iban", "amount", "reference"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+
+
+def payment_id(seed: str, call_id: str) -> str:
+    """A deterministic mock payment ID, so replays match."""
+    return f"PAY-{derived_id(seed, 'payment-id', call_id, length=10).upper()}"

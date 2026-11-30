@@ -17,7 +17,7 @@ from typing import Any
 
 from seculayer_demo.evaluation import metrics as m
 from seculayer_demo.evaluation.runner import OBSERVE, RecordRow
-from seculayer_demo.scenarios import all_cases
+from seculayer_demo.scenarios import all_cases, evaluated_cases
 
 CONFIG_LABELS = {
     "A": "Without SecuLayer",
@@ -274,7 +274,7 @@ def build_summary(
             }
         )
 
-    all_cases_list = all_cases()
+    all_cases_list = evaluated_cases()
     return {
         "schema_version": 1,
         "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),

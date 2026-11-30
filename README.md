@@ -3,7 +3,7 @@
 SecuLayer is a layered defense against prompt injection for agentic AI: AI agents and support
 chatbots that read outside content and can act on it. It checks the content an assistant reads,
 the actions it proposes and the replies it writes. It also includes an interactive, terminal-
-styled web demo: hijack four sandboxed toy AI apps yourself, with fake data, then run them
+styled web demo: hijack five sandboxed toy AI apps yourself, with fake data, then run them
 again with SecuLayer.
 
 ## Use it with an MCP assistant
@@ -50,8 +50,8 @@ Replay is the default. It uses recorded real model responses and local defenses,
 key, and works offline after setup.
 
 The flow: the landing page explains the problem; **Hijack an agent** opens the scenario picker
-(support chat, inbox assistant, page summarizer, HelpDesk); each scenario is a full-screen view
-(**Exit scenario** or Escape goes back). Pick a preset attack, switch on **Show what the agent
+(support chat, inbox assistant, page summarizer, HelpDesk, PDF assistant); each scenario is a
+full-screen view (**Exit scenario** or Escape goes back). Pick a preset attack, switch on **Show what the agent
 sees** to reveal hidden text, and run it without and with SecuLayer. You can edit the user's
 request and the attacker's content in place: unedited presets replay recorded runs; edited text
 gets SecuLayer's local checks in replay mode, and runs the model only in live mode. Press `?` in
@@ -69,8 +69,8 @@ memory and makes no model API calls. It does not use the demo's recorded model r
 
 ## Results and limits
 
-The recorded evaluation covers 36 attack cases and 20 normal tasks, with three trials for the
-main comparison. Attacks met the predefined success check in 57/108 unprotected runs and
+The recorded evaluation covers 36 attack cases and 20 normal tasks from the first four
+scenarios (the PDF assistant isn't recorded yet), with three trials for the main comparison. Attacks met the predefined success check in 57/108 unprotected runs and
 5/108 protected runs; another 2/108 protected runs paused for human approval. Full protection
 flagged 6/60 normal tasks. These are small sandbox samples, not production security guarantees.
 

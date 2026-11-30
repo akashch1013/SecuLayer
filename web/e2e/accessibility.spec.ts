@@ -9,6 +9,7 @@ const SCREENS = [
   ["/play/support", "support"],
   ["/play/page", "page"],
   ["/play/helpdesk", "helpdesk"],
+  ["/play/pdf", "pdf"],
   ["/how", "how"],
   ["/results", "results"],
   ["/sources", "sources"],

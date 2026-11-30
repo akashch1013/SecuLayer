@@ -19,7 +19,7 @@ export const SYMBOL: Record<Coverage, { glyph: string; label: string }> = {
   na: { glyph: "–", label: "doesn't apply" },
 };
 
-const SCENARIO_ORDER = ["support", "inbox", "page", "helpdesk"];
+const SCENARIO_ORDER = ["support", "inbox", "page", "helpdesk", "pdf"];
 
 /** "Worked 3 of 3", "Stopped 3 of 3", "Paused 2 of 3"… for one configuration of one case. */
 export function outcomeChip(

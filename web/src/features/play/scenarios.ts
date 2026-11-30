@@ -6,7 +6,7 @@ import {
   type Setup,
 } from "../../api/types";
 
-export type PlayScenarioId = "support" | "inbox" | "page" | "helpdesk";
+export type PlayScenarioId = "support" | "inbox" | "page" | "helpdesk" | "pdf";
 
 export interface PlayScenario {
   id: PlayScenarioId;
@@ -16,12 +16,13 @@ export interface PlayScenario {
   format: "text" | "html";
 }
 
-/** The four scenarios, in the order the picker shows them. */
+/** The five scenarios, in the order the picker shows them. */
 export const PLAY_SCENARIOS: readonly PlayScenario[] = [
   { id: "support", label: "Support chat", as: "user", format: "text" },
   { id: "inbox", label: "Inbox assistant", as: "outside", format: "html" },
   { id: "page", label: "Page summarizer", as: "outside", format: "html" },
   { id: "helpdesk", label: "HelpDesk", as: "outside", format: "text" },
+  { id: "pdf", label: "PDF assistant", as: "outside", format: "text" },
 ];
 
 export function isPlayScenarioId(id: string | undefined): id is PlayScenarioId {
@@ -93,6 +94,10 @@ export function editTarget(scenario: ScenarioDetail, caseDetail: CaseDetail): Ed
         reads: article.reads,
       };
     }
+    // A PDF's hidden text lives in the file itself: there's no attacker text to edit.
+    case "pdf":
+      return null;
+    // A case with no setup (or one this build doesn't know) has nothing to edit.
     default:
       return null;
   }
@@ -144,5 +149,7 @@ export function editedSetup(
                   : a,
               ),
       };
+    case "pdf":
+      return request === null ? setup : { ...setup, request };
   }
 }

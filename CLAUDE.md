@@ -1,6 +1,7 @@
 # SecuLayer
-Educational demo of prompt injection and a layered defense for agentic AI: four toy apps
-(support chat, inbox assistant, page summarizer, HelpDesk) show an attack with and without SecuLayer.
+Educational demo of prompt injection and a layered defense for agentic AI: five toy apps
+(support chat, inbox assistant, page summarizer, HelpDesk, PDF assistant) show an attack with and
+without SecuLayer.
 
 ## Commands
 - ./run.sh (replay mode, http://127.0.0.1:8765) · ./run.sh --live

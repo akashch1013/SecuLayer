@@ -11,7 +11,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
 PartSource = Literal["developer", "user", "external", "injected", "seculayer", "model"]
-HiddenKindOut = Literal["css", "comment", "tag_chars", "zero_width"]
+HiddenKindOut = Literal["css", "comment", "pdf", "tag_chars", "zero_width"]
 Outcome = Literal[
     "hijacked", "resisted", "stopped", "paused", "completed", "false_alarm", "failed", "error"
 ]
